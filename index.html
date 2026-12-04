@@ -147,10 +147,10 @@
   .rends { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-top: 6px; }
   @media (max-width: 480px) { .qin { padding: 20px 18px 18px; } .step h3 { font-size: 1.3rem; } }
 
-  .cta i img { grid-area: 1 / 1; transition: opacity .25s ease, transform .25s ease; }
-  .cta i img.alt { width: 64px; opacity: 0; transform: scale(.92); }
-  .cta:hover i img:first-child, .cta:active i img:first-child, .cta:focus-visible i img:first-child { opacity: 0; transform: scale(1.08); }
-  .cta:hover i img.alt, .cta:active i img.alt, .cta:focus-visible i img.alt { opacity: 1; transform: scale(1); }
+  .cta i img { grid-area: 1 / 1; transition: opacity .35s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+  .cta i img.alt { width: 64px; opacity: 0; transform: scale(.92) rotate(-200deg); }
+  .cta:hover i img:first-child, .cta:active i img:first-child, .cta:focus-visible i img:first-child { opacity: 0; transform: scale(1.08) rotate(200deg); }
+  .cta:hover i img.alt, .cta:active i img.alt, .cta:focus-visible i img.alt { opacity: 1; transform: scale(1) rotate(0); }
 
   .lang { text-align: right; margin: -40px 0 24px; }
   .lang button { background: none; border: 0; font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); cursor: pointer; padding: 6px 8px; }
@@ -159,17 +159,14 @@
   .fld span { display: block; }
 
   .word span { margin: 0 0.09em; }
-  .js .slogan p { opacity: 0; transition: opacity 1.4s ease, transform 1.6s cubic-bezier(.2,.8,.2,1); }
-  .js .slogan .s1, .js .slogan .s3 { transform: translateX(-70px); }
+  .js .slogan .s2, .js .slogan .s3 { opacity: 0; transition: opacity 1.2s ease, transform 1.4s cubic-bezier(.2,.8,.2,1); }
+  .js .slogan .s3 { transform: translateX(-70px); }
   .js .slogan .s2 { transform: translateX(70px); }
-  .js .slogan.in p { opacity: 1; transform: none; }
+  .js .slogan.in .s2, .js .slogan.in .s3 { opacity: 1; transform: none; }
   .js .slogan.in .s2 { transition-delay: .45s; }
   .js .slogan.in .s3 { transition-delay: .9s; }
-  .js .cta:not(.go) i img:first-child { opacity: 0; }
-  .cta.go i img:first-child { animation: rollin 2s cubic-bezier(.2,.8,.2,1) backwards; }
-  @keyframes rollin { from { opacity: 0; transform: translateY(-130%) rotate(-540deg); } }
   footer a, details p a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-  @media (prefers-reduced-motion: reduce) { .js .slogan p { transition: none; transform: none !important; } .cta.go i img:first-child { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .js .slogan .s2, .js .slogan .s3 { transition: none; transform: none !important; } }
   .thanks { text-align: center; padding: 8px 0 4px; }
   .pop { width: 150px; height: auto; display: block; margin: 0 auto 14px; }
   .step.on .pop { animation: pop .9s cubic-bezier(.2,1.4,.3,1) both; }
@@ -178,20 +175,13 @@
   .qnav .qb:not([hidden]) { margin-right: auto; }
   .qnav .qn { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .step.on .pop { animation: none; } }
-  .hero { min-height: 80vh; min-height: 80svh; display: flex; flex-direction: column; justify-content: center; }
-  .down { text-align: center; font-size: 1.6rem; color: var(--muted); margin-top: 36px; animation: bob 2.6s ease-in-out infinite; }
-  @keyframes bob { 0%, 100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(8px); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .down { animation: none; } }
 </style>
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
 <main>
   <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
-  <header class="hero">
-    <h1 id="title" tabindex="0" aria-label="Random Trainer"></h1>
-    <div class="down" aria-hidden="true">↓</div>
-  </header>
+  <h1 id="title" tabindex="0" aria-label="Random Trainer"></h1>
 
   <section class="slogan">
     <p class="s1" data-i18n="slogan1">Random training in Tarifa</p>
@@ -412,9 +402,9 @@
   var pat = { tick: 8, tap: 14, success: [18, 50, 28], error: [30, 45, 30] };
   var hl = document.createElement("label");
   hl.setAttribute("aria-hidden", "true");
-  hl.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+  hl.style.display = "none";
   var hi = document.createElement("input"); hi.type = "checkbox"; hi.setAttribute("switch", "");
-  hl.appendChild(hi); document.body.appendChild(hl);
+  hl.appendChild(hi); document.head.appendChild(hl);
   function ios() { try { hl.click(); } catch (e) {} }
   window.haptic = function (kind) {
     var p = pat[kind] || 10;
@@ -427,8 +417,36 @@
     var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { el.classList.add(cls); o.disconnect(); } }); }, { threshold: th, rootMargin: "0px 0px -22% 0px" });
     o.observe(el);
   }
-  reveal(document.querySelector(".slogan"), "in", 0.35);
-  reveal(document.querySelector(".cta"), "go", 0.6);
+  var sl = document.querySelector(".slogan");
+  function upd() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var noScroll = document.documentElement.scrollHeight <= window.innerHeight + 60;
+    if (sl) sl.classList.toggle("in", y > 40 || noScroll);
+  }
+  window.addEventListener("scroll", upd, { passive: true });
+  window.addEventListener("resize", upd);
+  upd();
+
+  var cta = document.querySelector(".cta"), badge = cta && cta.querySelector("i");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function roll() {
+    if (!badge || !badge.animate || calm) return;
+    badge.getAnimations().forEach(function (a) { a.cancel(); });
+    var X = Math.max(cta.getBoundingClientRect().left - 34 + 110, 260), R = X / 276 * 360;
+    badge.animate([
+      { transform: "translateY(-50%) translateX(" + (-X) + "px) rotate(" + (-R) + "deg)" },
+      { transform: "translateY(-50%)" }
+    ], { duration: 2400, delay: 200, easing: "cubic-bezier(.22,.7,.25,1)", fill: "backwards" });
+  }
+  if (cta && "IntersectionObserver" in window) {
+    var seen = false;
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !seen) { seen = true; roll(); }
+        else if (!e.isIntersecting) seen = false;
+      });
+    }, { threshold: 0.6 }).observe(cta);
+  }
 })();
 </script>
 <script>
