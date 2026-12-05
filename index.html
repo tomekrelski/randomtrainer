@@ -160,6 +160,7 @@
 
   .word span { margin: 0 0.09em; }
   .js .slogan .s2, .js .slogan .s3 { opacity: 0; transition: opacity 1.2s ease, transform 1.4s cubic-bezier(.2,.8,.2,1); }
+  .slogan { overflow: hidden; }
   .js .slogan .s3 { transform: translateX(-70px); }
   .js .slogan .s2 { transform: translateX(70px); }
   .js .slogan.in .s2, .js .slogan.in .s3 { opacity: 1; transform: none; }
@@ -175,6 +176,12 @@
   .qnav .qb:not([hidden]) { margin-right: auto; }
   .qnav .qn { margin-left: auto; }
   @media (prefers-reduced-motion: reduce) { .step.on .pop { animation: none; } }
+  .mini { --u: clamp(2rem, 11vw, 3rem); text-align: center; margin: 0 0 12px; cursor: pointer; user-select: none; }
+  .sendrow { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+  .sendrow .qn { width: 100%; }
+  .qn.alt { background: var(--bg); color: var(--ink); }
+  .qn.alt:hover { background: var(--ink); color: var(--bg); }
+  #qgo { text-align: center; }
 </style>
 <script>document.documentElement.className += " js";</script>
 </head>
@@ -185,7 +192,7 @@
 
   <section class="slogan">
     <p class="s1" data-i18n="slogan1">Random training in Tarifa</p>
-    <p class="s2" data-i18n="slogan2">Walk, workout or meditation?</p>
+    <p class="s2" data-i18n="slogan2">Walk, workout, meditation or more?</p>
     <p class="s3" data-i18n="slogan3">You’ll find out when we start.</p>
   </section>
 
@@ -198,7 +205,7 @@
   <div>
     <details>
       <summary data-i18n="q_who">Who is your Random Trainer?</summary>
-      <p data-i18n="a_who" data-html><a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. A Polish-born, multi-discipline kite instructor who has lived in Tarifa for more than 10 years. Hyperactive mind, a body full of energy, and plenty of knowledge to share. He has practised many sports and mind activities for years, and he is always still learning. Training in English, Spanish or Polish.</p>
+      <p data-i18n="a_who" data-html><a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. A Polarifeño and multi-discipline kite instructor who has lived in Tarifa for more than 10 years. Hyperactive mind, a body full of energy, and plenty of knowledge to share. He has practised many sports and mind activities for years, and he is always still learning.</p>
     </details>
     <details>
       <summary data-i18n="q_why">Why random training?</summary>
@@ -209,20 +216,16 @@
       <p data-i18n="a_how">Just say yes. Book it, show up and leave the plan to me. Give your life room for spontaneous moments instead of following the same path every time.</p>
     </details>
     <details>
-      <summary data-i18n="q_what">What will I do?</summary>
-      <p data-i18n="a_what">Something new, every time. Learn a new skill, train in a different way, and challenge your mind to think differently. Even if you have done an activity before, you will get it from a different angle or in a different way.</p>
-    </details>
-    <details>
-      <summary data-i18n="q_know">Will I know what I’m going to do in my training?</summary>
-      <p data-i18n="a_know">No. The surprise is the whole purpose of Random Trainer. Before your training you’ll fill in a simple questionnaire.</p>
+      <summary data-i18n="q_what">What will I do in my training?</summary>
+      <p data-i18n="a_what">That’s the surprise: you’ll only find out when we start. Every time it’s something new: learn a new skill, train in a different way, or challenge your mind to think differently. Even if you have done the activity before, you’ll get it from a different angle. Before your training you’ll just fill in a short questionnaire.</p>
     </details>
     <details>
       <summary data-i18n="q_cost">How much will my training cost?</summary>
-      <p data-i18n="a_cost">Every training is designed differently, so you’ll get a price for your training and you can accept it or not. Sometimes a reservation fee is requested.</p>
+      <p data-i18n="a_cost">Every training is designed differently, so you’ll get a price for your training and you can accept it or not. In the questionnaire you can set your budget range. A higher budget means more equipment can be used, a longer training, or more time to prepare your training with extra surprises. Sometimes a reservation fee is requested.</p>
     </details>
     <details>
       <summary data-i18n="q_where">Where will my training take place?</summary>
-      <p data-i18n="a_where">Training takes place in Tarifa. You’ll be told the exact place on the same day or before.</p>
+      <p data-i18n="a_where">Training takes place in Tarifa. You’ll get the exact place at the time you chose in the questionnaire: the day before, the same day, or 1 hour before.</p>
     </details>
     <details>
       <summary data-i18n="q_long">How long will my training take?</summary>
@@ -238,7 +241,7 @@
     </details>
     <details>
       <summary data-i18n="q_book">How do I book?</summary>
-      <p data-i18n="a_book">Press the button above and fill in the short questionnaire. Then send your answers to me on WhatsApp, and we’ll agree on a day and time together.</p>
+      <p data-i18n="a_book">Press the button above and fill in the short questionnaire. Then send your answers to me on WhatsApp or by email, and we’ll agree on a day and time together.</p>
     </details>
   </div>
 
@@ -314,8 +317,13 @@
     </div>
 
     <div class="step">
+      <div class="mini" id="qtitle" role="img" aria-label="Random Trainer"></div>
       <h3 data-i18n="qdone">That’s everything!</h3>
-      <p class="sub" data-i18n="qdones">Press the button to send your answers to me on WhatsApp. I’ll reply to confirm.</p>
+      <p class="sub" data-i18n="qdones">Choose how to send me your answers. I’ll reply to confirm.</p>
+      <div class="sendrow">
+        <button class="qn" type="button" id="qsend" data-i18n="send">Send on WhatsApp</button>
+        <a class="qn alt" id="qmail" href="mailto:tomekrelski@gmail.com" data-i18n="send_mail">Send by email</a>
+      </div>
     </div>
 
     <div class="step">
@@ -323,6 +331,7 @@
         <img class="pop" id="qpanda" alt="">
         <h3 data-i18n="thx">Thank you for your reservation!</h3>
         <p class="sub" data-i18n="thxs">See you soon.</p>
+        <p class="note" id="qgo"></p>
       </div>
     </div>
 
@@ -331,12 +340,12 @@
       <button class="qb" type="button" id="qback" hidden data-i18n="back">Back</button>
       <button class="qn" type="button" id="qnext">Next</button>
       <button class="qn" type="button" id="qfin" hidden data-i18n="close">Close</button>
-      <a class="qn" id="qsend" href="#" target="_blank" rel="noopener" hidden data-i18n="send">Send on WhatsApp</a>
     </div>
   </div>
 </dialog>
 
 <script>
+(function () {
   var FONTS = [
     '"Anton", Impact, sans-serif',
     '"Caveat", "Comic Sans MS", cursive',
@@ -348,11 +357,8 @@
     '"Bebas Neue", Impact, sans-serif'
   ];
   var TEXT = ["Random", "Trainer"];
-  var title = document.getElementById("title");
-  var letters = [];
-
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function rnd(min, max) { return Math.random() * (max - min) + min; }
-
   function style(s) {
     var i;
     do { i = Math.floor(Math.random() * FONTS.length); } while (String(i) === s.dataset.f);
@@ -370,7 +376,9 @@
       setTimeout(function () { style(s); s.style.opacity = "1"; }, 220);
     }, delay || 0);
   }
-  function build() {
+  function make(el) {
+    if (!el) return;
+    var letters = [];
     TEXT.forEach(function (word) {
       var w = document.createElement("span");
       w.className = "word";
@@ -382,20 +390,22 @@
         letters.push(s);
         w.appendChild(s);
       });
-      title.appendChild(w);
+      el.appendChild(w);
     });
+    el.addEventListener("click", function () { letters.forEach(function (s, i) { swap(s, i * 70); }); });
+    if (!calm) {
+      setInterval(function () {
+        if (document.hidden || !el.offsetParent) return;
+        var n = Math.random() < 0.4 ? 2 : 1;
+        for (var k = 0; k < n; k++) swap(letters[Math.floor(Math.random() * letters.length)]);
+      }, 1400);
+    }
   }
-
-  build();
-  title.addEventListener("click", function () { letters.forEach(function (s, i) { swap(s, i * 70); }); });
-  title.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); title.click(); } });
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    setInterval(function () {
-      if (document.hidden) return;
-      var n = Math.random() < 0.4 ? 2 : 1;
-      for (var k = 0; k < n; k++) swap(letters[Math.floor(Math.random() * letters.length)]);
-    }, 1400);
-  }
+  var title = document.getElementById("title");
+  make(title);
+  make(document.getElementById("qtitle"));
+  if (title) title.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); title.click(); } });
+})();
 </script>
 <script>
 (function () {
@@ -451,7 +461,7 @@
 </script>
 <script>
 (function () {
-  var DICT = {"en": {"slogan1": "Random training in Tarifa", "slogan2": "Walk, workout or meditation?", "slogan3": "You’ll find out when we start.", "book": "Book now", "where": "Training in Tarifa, Spain", "faq": "FAQ", "footer": "Random Trainer by ", "q_who": "Who is your Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. A Polish-born, multi-discipline kite instructor who has lived in Tarifa for more than 10 years. Hyperactive mind, a body full of energy, and plenty of knowledge to share. He has practised many sports and mind activities for years, and he is always still learning. Training in English, Spanish or Polish.", "q_why": "Why random training?", "a_why": "Same path, same results. A new path wakes up your mind and adds a bit of adventure to your life.", "q_how": "How should I do it?", "a_how": "Just say yes. Book it, show up and leave the plan to me. Give your life room for spontaneous moments instead of following the same path every time.", "q_what": "What will I do?", "a_what": "Something new, every time. Learn a new skill, train in a different way, and challenge your mind to think differently. Even if you have done an activity before, you will get it from a different angle or in a different way.", "q_know": "Will I know what I’m going to do in my training?", "a_know": "No. The surprise is the whole purpose of Random Trainer. Before your training you’ll fill in a simple questionnaire.", "q_cost": "How much will my training cost?", "a_cost": "Every training is designed differently, so you’ll get a price for your training and you can accept it or not. Sometimes a reservation fee is requested.", "q_where": "Where will my training take place?", "a_where": "Training takes place in Tarifa. You’ll be told the exact place on the same day or before.", "q_long": "How long will my training take?", "a_long": "It depends on your preference.", "q_weather": "What if the weather is bad?", "a_weather": "We do an indoor activity, or we enjoy the rainy day.", "q_lang": "Which language is the training in?", "a_lang": "English, Spanish or Polish. And I know body language very well too, haha.", "q_book": "How do I book?", "a_book": "Press the button above and fill in the short questionnaire. Then send your answers to me on WhatsApp, and we’ll agree on a day and time together.", "cnt": "Question {n} of {t}", "done": "All done", "q1": "What do you like to do?", "q1s": "Pick as many as you want.", "o_sports": "Sports", "o_walks": "Walks", "o_med": "Meditation", "o_mind": "Mind activities", "o_any": "Anything, surprise me", "q2": "Private training or shared?", "q2s": "Would you like the training just for you, or is it okay to share it with someone else?", "o_priv": "Private, just me", "o_share": "Okay to share with someone else", "q3": "When do you want to know about your training?", "q3s": "Choose when I tell you what we’ll do.", "o_day": "The day before", "o_same": "The same day", "o_hour": "1 hour before", "q4": "When are you available?", "q4s": "Pick a day and a time for your random training.", "lbl_day": "Day", "lbl_part": "Time of day", "o_morn": "Morning", "o_aft": "Afternoon", "o_eve": "Evening", "lbl_time": "Exact time (optional)", "q5": "What’s your price range?", "q5s": "Move both handles to set your budget.", "q6": "Almost done", "q6s": "Tell me who you are and anything else I should know.", "lbl_name": "Your name", "lbl_extra": "Anything you want to add? (optional)", "ph_extra": "Injuries, experience level, who comes with you…", "qdone": "That’s everything!", "qdones": "Press the button to send your answers to me on WhatsApp. I’ll reply to confirm.", "back": "Back", "thx": "Thank you for your reservation!", "thxs": "See you soon.", "close": "Close", "next": "Next", "finish": "Finish", "send": "Send on WhatsApp", "e_like": "Please pick at least one option.", "e_one": "Please choose one option.", "e_day": "Please choose a day.", "e_time": "Please choose a time of day or an exact time.", "e_name": "Please write your name.", "m_hi": "Hi! I want to book a training with Random Trainer.", "m_name": "Name", "m_like": "I like", "m_train": "Training", "m_know": "Tell me about my training", "m_avail": "Available", "m_budget": "Budget", "m_extra": "Extra", "m_around": "around"}, "es": {"slogan1": "Entrenamiento aleatorio en Tarifa", "slogan2": "¿Caminar, entrenar o meditar?", "slogan3": "Lo descubrirás cuando empecemos.", "book": "Reservar ahora", "where": "Entrenamientos en Tarifa, España", "faq": "Preguntas frecuentes", "footer": "Random Trainer por ", "q_who": "¿Quién es tu Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Instructor de kite polaco con experiencia en muchas disciplinas, que vive en Tarifa desde hace más de 10 años. Mente y cuerpo hiperactivos, llenos de energía y de conocimientos para compartir. Practica muchos deportes y actividades mentales desde hace años y siempre sigue aprendiendo. Entrena en inglés, español o polaco.", "q_why": "¿Por qué entrenar al azar?", "a_why": "Mismo camino, mismos resultados. Un camino nuevo despierta tu mente y le da un toque de aventura a tu vida.", "q_how": "¿Cómo lo hago?", "a_how": "Simplemente di que sí. Reserva, aparece y deja el plan en mis manos. Dale espacio a tu vida para momentos espontáneos en vez de seguir siempre el mismo camino.", "q_what": "¿Qué voy a hacer?", "a_what": "Algo nuevo cada vez. Aprende una habilidad nueva, entrena de otra forma y rétate a pensar de manera diferente. Aunque ya hayas hecho esa actividad antes, la vivirás desde otro ángulo o de otra manera.", "q_know": "¿Sabré lo que voy a hacer en mi entrenamiento?", "a_know": "No. La sorpresa es justo el objetivo de Random Trainer. Antes de tu entrenamiento rellenarás un cuestionario sencillo.", "q_cost": "¿Cuánto costará mi entrenamiento?", "a_cost": "Cada entrenamiento se diseña de forma diferente, así que recibirás un precio para el tuyo y podrás aceptarlo o no. A veces se pide una cuota de reserva.", "q_where": "¿Dónde será mi entrenamiento?", "a_where": "Los entrenamientos son en Tarifa. Te avisaremos del lugar exacto el mismo día o antes.", "q_long": "¿Cuánto dura mi entrenamiento?", "a_long": "Depende de tus preferencias.", "q_weather": "¿Y si hace mal tiempo?", "a_weather": "Hacemos una actividad en interior o disfrutamos del día de lluvia.", "q_lang": "¿En qué idioma es el entrenamiento?", "a_lang": "En inglés, español o polaco. Y el lenguaje corporal también lo domino muy bien, jajaja.", "q_book": "¿Cómo reservo?", "a_book": "Pulsa el botón de arriba y rellena el cuestionario corto. Después envíame tus respuestas por WhatsApp y acordamos juntos día y hora.", "cnt": "Pregunta {n} de {t}", "done": "Todo listo", "q1": "¿Qué te gusta hacer?", "q1s": "Elige todo lo que quieras.", "o_sports": "Deportes", "o_walks": "Paseos", "o_med": "Meditación", "o_mind": "Actividades mentales", "o_any": "Cualquier cosa, sorpréndeme", "q2": "¿Entrenamiento privado o compartido?", "q2s": "¿Lo quieres solo para ti o te parece bien compartirlo con otra persona?", "o_priv": "Privado, solo yo", "o_share": "Me parece bien compartirlo", "q3": "¿Cuándo quieres saber tu entrenamiento?", "q3s": "Elige cuándo te cuento lo que haremos.", "o_day": "El día anterior", "o_same": "El mismo día", "o_hour": "1 hora antes", "q4": "¿Cuándo estás disponible?", "q4s": "Elige un día y una hora para tu entrenamiento aleatorio.", "lbl_day": "Día", "lbl_part": "Momento del día", "o_morn": "Mañana", "o_aft": "Tarde", "o_eve": "Noche", "lbl_time": "Hora exacta (opcional)", "q5": "¿Cuál es tu presupuesto?", "q5s": "Mueve los dos controles para fijar tu rango de precio.", "q6": "Casi listo", "q6s": "Dime quién eres y cualquier otra cosa que deba saber.", "lbl_name": "Tu nombre", "lbl_extra": "¿Quieres añadir algo? (opcional)", "ph_extra": "Lesiones, nivel de experiencia, quién viene contigo…", "qdone": "¡Eso es todo!", "qdones": "Pulsa el botón para enviarme tus respuestas por WhatsApp. Te responderé para confirmar.", "back": "Atrás", "thx": "¡Gracias por tu reserva!", "thxs": "¡Nos vemos pronto!", "close": "Cerrar", "next": "Siguiente", "finish": "Terminar", "send": "Enviar por WhatsApp", "e_like": "Elige al menos una opción.", "e_one": "Elige una opción.", "e_day": "Elige un día.", "e_time": "Elige un momento del día o una hora exacta.", "e_name": "Escribe tu nombre.", "m_hi": "¡Hola! Quiero reservar un entrenamiento con Random Trainer.", "m_name": "Nombre", "m_like": "Me gusta", "m_train": "Entrenamiento", "m_know": "Quiero saber mi entrenamiento", "m_avail": "Disponibilidad", "m_budget": "Presupuesto", "m_extra": "Extra", "m_around": "sobre las"}, "pl": {"slogan1": "Losowy trening w Tarifie", "slogan2": "Spacer, trening czy medytacja?", "slogan3": "Dowiesz się, kiedy zaczniemy.", "book": "Zarezerwuj teraz", "where": "Treningi w Tarifie, Hiszpania", "faq": "Najczęstsze pytania", "footer": "Random Trainer od ", "q_who": "Kim jest Twój Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Polski instruktor kitesurfingu z doświadczeniem w wielu dyscyplinach, mieszkający w Tarifie od ponad 10 lat. Hiperaktywny umysł i ciało pełne energii oraz wiedzy, którą chętnie się dzieli. Od lat uprawia wiele sportów i aktywności umysłowych i wciąż się uczy. Treningi prowadzi po angielsku, hiszpańsku lub polsku.", "q_why": "Dlaczego losowy trening?", "a_why": "Ta sama ścieżka, te same efekty. Nowa ścieżka budzi umysł i dodaje życiu odrobinę przygody.", "q_how": "Jak to zrobić?", "a_how": "Po prostu powiedz „tak”. Zarezerwuj, przyjdź i zostaw plan mnie. Daj swojemu życiu przestrzeń na spontaniczne chwile, zamiast zawsze iść tą samą drogą.", "q_what": "Co będziemy robić?", "a_what": "Za każdym razem coś nowego. Naucz się nowej umiejętności, trenuj w inny sposób i zmuś swój umysł do innego myślenia. Nawet jeśli już kiedyś robiłeś(-aś) daną aktywność, zrobisz ją pod innym kątem lub w inny sposób.", "q_know": "Czy będę wiedzieć, co będę robić na treningu?", "a_know": "Nie. Niespodzianka to cały sens Random Trainer. Przed treningiem wypełnisz prosty kwestionariusz.", "q_cost": "Ile będzie kosztował mój trening?", "a_cost": "Każdy trening jest zaprojektowany inaczej, więc dostaniesz cenę swojego treningu i możesz ją przyjąć lub nie. Czasami prosimy o opłatę rezerwacyjną.", "q_where": "Gdzie odbędzie się mój trening?", "a_where": "Treningi odbywają się w Tarifie. Dokładne miejsce poznasz w dniu treningu lub wcześniej.", "q_long": "Ile trwa mój trening?", "a_long": "To zależy od Twoich preferencji.", "q_weather": "A co, jeśli będzie zła pogoda?", "a_weather": "Robimy aktywność w pomieszczeniu albo cieszymy się deszczowym dniem.", "q_lang": "W jakim języku jest trening?", "a_lang": "Po angielsku, hiszpańsku lub polsku. A język ciała znam też świetnie, hahaha.", "q_book": "Jak zarezerwować?", "a_book": "Kliknij przycisk powyżej i wypełnij krótki kwestionariusz. Potem wyślij mi odpowiedzi na WhatsAppie, a ustalimy razem dzień i godzinę.", "cnt": "Pytanie {n} z {t}", "done": "Gotowe", "q1": "Co lubisz robić?", "q1s": "Wybierz, ile chcesz.", "o_sports": "Sport", "o_walks": "Spacery", "o_med": "Medytacja", "o_mind": "Aktywności umysłowe", "o_any": "Cokolwiek, zaskocz mnie", "q2": "Trening prywatny czy wspólny?", "q2s": "Wolisz trening tylko dla siebie, czy możesz go dzielić z kimś jeszcze?", "o_priv": "Prywatny, tylko ja", "o_share": "Mogę trenować z kimś jeszcze", "q3": "Kiedy chcesz poznać swój trening?", "q3s": "Wybierz, kiedy powiem Ci, co będziemy robić.", "o_day": "Dzień wcześniej", "o_same": "W dniu treningu", "o_hour": "1 godzinę wcześniej", "q4": "Kiedy masz czas?", "q4s": "Wybierz dzień i porę swojego losowego treningu.", "lbl_day": "Dzień", "lbl_part": "Pora dnia", "o_morn": "Rano", "o_aft": "Po południu", "o_eve": "Wieczorem", "lbl_time": "Dokładna godzina (opcjonalnie)", "q5": "Jaki masz budżet?", "q5s": "Przesuń oba suwaki, aby ustawić przedział cenowy.", "q6": "Prawie gotowe", "q6s": "Powiedz, kim jesteś, i dodaj wszystko, co powinienem wiedzieć.", "lbl_name": "Twoje imię", "lbl_extra": "Chcesz coś dodać? (opcjonalnie)", "ph_extra": "Kontuzje, poziom doświadczenia, kto przyjdzie z Tobą…", "qdone": "To wszystko!", "qdones": "Kliknij przycisk, aby wysłać mi odpowiedzi na WhatsAppie. Odpiszę, żeby potwierdzić.", "back": "Wstecz", "thx": "Dziękuję za rezerwację!", "thxs": "Do zobaczenia wkrótce!", "close": "Zamknij", "next": "Dalej", "finish": "Zakończ", "send": "Wyślij przez WhatsApp", "e_like": "Wybierz co najmniej jedną opcję.", "e_one": "Wybierz jedną opcję.", "e_day": "Wybierz dzień.", "e_time": "Wybierz porę dnia lub dokładną godzinę.", "e_name": "Wpisz swoje imię.", "m_hi": "Cześć! Chcę zarezerwować trening z Random Trainer.", "m_name": "Imię", "m_like": "Lubię", "m_train": "Trening", "m_know": "Kiedy chcę poznać trening", "m_avail": "Termin", "m_budget": "Budżet", "m_extra": "Dodatkowo", "m_around": "około"}};
+  var DICT = {"en": {"slogan1": "Random training in Tarifa", "slogan2": "Walk, workout, meditation or more?", "slogan3": "You’ll find out when we start.", "book": "Book now", "where": "Training in Tarifa, Spain", "faq": "FAQ", "footer": "Random Trainer by ", "q_who": "Who is your Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. A Polarifeño and multi-discipline kite instructor who has lived in Tarifa for more than 10 years. Hyperactive mind, a body full of energy, and plenty of knowledge to share. He has practised many sports and mind activities for years, and he is always still learning.", "q_why": "Why random training?", "a_why": "Same path, same results. A new path wakes up your mind and adds a bit of adventure to your life.", "q_how": "How should I do it?", "a_how": "Just say yes. Book it, show up and leave the plan to me. Give your life room for spontaneous moments instead of following the same path every time.", "q_what": "What will I do in my training?", "a_what": "That’s the surprise: you’ll only find out when we start. Every time it’s something new: learn a new skill, train in a different way, or challenge your mind to think differently. Even if you have done the activity before, you’ll get it from a different angle. Before your training you’ll just fill in a short questionnaire.", "q_cost": "How much will my training cost?", "a_cost": "Every training is designed differently, so you’ll get a price for your training and you can accept it or not. In the questionnaire you can set your budget range. A higher budget means more equipment can be used, a longer training, or more time to prepare your training with extra surprises. Sometimes a reservation fee is requested.", "q_where": "Where will my training take place?", "a_where": "Training takes place in Tarifa. You’ll get the exact place at the time you chose in the questionnaire: the day before, the same day, or 1 hour before.", "q_long": "How long will my training take?", "a_long": "It depends on your preference.", "q_weather": "What if the weather is bad?", "a_weather": "We do an indoor activity, or we enjoy the rainy day.", "q_lang": "Which language is the training in?", "a_lang": "English, Spanish or Polish. And I know body language very well too, haha.", "q_book": "How do I book?", "a_book": "Press the button above and fill in the short questionnaire. Then send your answers to me on WhatsApp or by email, and we’ll agree on a day and time together.", "cnt": "Question {n} of {t}", "done": "All done", "q1": "What do you like to do?", "q1s": "Pick as many as you want.", "o_sports": "Sports", "o_walks": "Walks", "o_med": "Meditation", "o_mind": "Mind activities", "o_any": "Anything, surprise me", "q2": "Private training or shared?", "q2s": "Would you like the training just for you, or is it okay to share it with someone else?", "o_priv": "Private, just me", "o_share": "Okay to share with someone else", "q3": "When do you want to know about your training?", "q3s": "Choose when I tell you what we’ll do.", "o_day": "The day before", "o_same": "The same day", "o_hour": "1 hour before", "q4": "When are you available?", "q4s": "Pick a day and a time for your random training.", "lbl_day": "Day", "lbl_part": "Time of day", "o_morn": "Morning", "o_aft": "Afternoon", "o_eve": "Evening", "lbl_time": "Exact time (optional)", "q5": "What’s your price range?", "q5s": "Move both handles to set your budget.", "q6": "Almost done", "q6s": "Tell me who you are and anything else I should know.", "lbl_name": "Your name", "lbl_extra": "Anything you want to add? (optional)", "ph_extra": "Injuries, experience level, who comes with you…", "qdone": "That’s everything!", "qdones": "Choose how to send me your answers. I’ll reply to confirm.", "back": "Back", "thx": "Thank you for your reservation!", "thxs": "See you soon.", "close": "Close", "next": "Next", "finish": "Finish", "send": "Send on WhatsApp", "e_like": "Please pick at least one option.", "e_one": "Please choose one option.", "e_day": "Please choose a day.", "e_time": "Please choose a time of day or an exact time.", "e_name": "Please write your name.", "m_hi": "Hi! I want to book a training with Random Trainer.", "m_name": "Name", "m_like": "I like", "m_train": "Training", "m_know": "Tell me about my training", "m_avail": "Available", "m_budget": "Budget", "m_extra": "Extra", "m_around": "around", "send_mail": "Send by email", "m_subject": "Random Trainer booking", "go_wa": "Opening WhatsApp…", "go_mail": "Opening your email app… If nothing opens, write to {mail}"}, "es": {"slogan1": "Entrenamiento aleatorio en Tarifa", "slogan2": "¿Caminar, entrenar, meditar o más?", "slogan3": "Lo descubrirás cuando empecemos.", "book": "Reservar ahora", "where": "Entrenamientos en Tarifa, España", "faq": "Preguntas frecuentes", "footer": "Random Trainer por ", "q_who": "¿Quién es tu Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Instructor de kite polarifeño con experiencia en muchas disciplinas, que vive en Tarifa desde hace más de 10 años. Mente y cuerpo hiperactivos, llenos de energía y de conocimientos para compartir. Practica muchos deportes y actividades mentales desde hace años y siempre sigue aprendiendo.", "q_why": "¿Por qué entrenar al azar?", "a_why": "Mismo camino, mismos resultados. Un camino nuevo despierta tu mente y le da un toque de aventura a tu vida.", "q_how": "¿Cómo lo hago?", "a_how": "Simplemente di que sí. Reserva, aparece y deja el plan en mis manos. Dale espacio a tu vida para momentos espontáneos en vez de seguir siempre el mismo camino.", "q_what": "¿Qué haré en mi entrenamiento?", "a_what": "Esa es la sorpresa: solo lo descubrirás cuando empecemos. Cada vez es algo nuevo: aprende una habilidad nueva, entrena de otra forma o rétate a pensar de manera diferente. Aunque ya hayas hecho la actividad antes, la vivirás desde otro ángulo. Antes de tu entrenamiento solo rellenarás un cuestionario corto.", "q_cost": "¿Cuánto costará mi entrenamiento?", "a_cost": "Cada entrenamiento se diseña de forma diferente, así que recibirás un precio para el tuyo y podrás aceptarlo o no. En el cuestionario puedes fijar tu rango de presupuesto. Un presupuesto mayor significa que se puede usar más material, un entrenamiento más largo o más tiempo de preparación con sorpresas extra. A veces se pide una cuota de reserva.", "q_where": "¿Dónde será mi entrenamiento?", "a_where": "Los entrenamientos son en Tarifa. Recibirás el lugar exacto en el momento que elijas en el cuestionario: el día anterior, el mismo día o 1 hora antes.", "q_long": "¿Cuánto dura mi entrenamiento?", "a_long": "Depende de tus preferencias.", "q_weather": "¿Y si hace mal tiempo?", "a_weather": "Hacemos una actividad en interior o disfrutamos del día de lluvia.", "q_lang": "¿En qué idioma es el entrenamiento?", "a_lang": "En inglés, español o polaco. Y el lenguaje corporal también lo domino muy bien, jajaja.", "q_book": "¿Cómo reservo?", "a_book": "Pulsa el botón de arriba y rellena el cuestionario corto. Después envíame tus respuestas por WhatsApp o por correo y acordamos juntos día y hora.", "cnt": "Pregunta {n} de {t}", "done": "Todo listo", "q1": "¿Qué te gusta hacer?", "q1s": "Elige todo lo que quieras.", "o_sports": "Deportes", "o_walks": "Paseos", "o_med": "Meditación", "o_mind": "Actividades mentales", "o_any": "Cualquier cosa, sorpréndeme", "q2": "¿Entrenamiento privado o compartido?", "q2s": "¿Lo quieres solo para ti o te parece bien compartirlo con otra persona?", "o_priv": "Privado, solo yo", "o_share": "Me parece bien compartirlo", "q3": "¿Cuándo quieres saber tu entrenamiento?", "q3s": "Elige cuándo te cuento lo que haremos.", "o_day": "El día anterior", "o_same": "El mismo día", "o_hour": "1 hora antes", "q4": "¿Cuándo estás disponible?", "q4s": "Elige un día y una hora para tu entrenamiento aleatorio.", "lbl_day": "Día", "lbl_part": "Momento del día", "o_morn": "Mañana", "o_aft": "Tarde", "o_eve": "Noche", "lbl_time": "Hora exacta (opcional)", "q5": "¿Cuál es tu presupuesto?", "q5s": "Mueve los dos controles para fijar tu rango de precio.", "q6": "Casi listo", "q6s": "Dime quién eres y cualquier otra cosa que deba saber.", "lbl_name": "Tu nombre", "lbl_extra": "¿Quieres añadir algo? (opcional)", "ph_extra": "Lesiones, nivel de experiencia, quién viene contigo…", "qdone": "¡Eso es todo!", "qdones": "Elige cómo enviarme tus respuestas. Te responderé para confirmar.", "back": "Atrás", "thx": "¡Gracias por tu reserva!", "thxs": "¡Nos vemos pronto!", "close": "Cerrar", "next": "Siguiente", "finish": "Terminar", "send": "Enviar por WhatsApp", "e_like": "Elige al menos una opción.", "e_one": "Elige una opción.", "e_day": "Elige un día.", "e_time": "Elige un momento del día o una hora exacta.", "e_name": "Escribe tu nombre.", "m_hi": "¡Hola! Quiero reservar un entrenamiento con Random Trainer.", "m_name": "Nombre", "m_like": "Me gusta", "m_train": "Entrenamiento", "m_know": "Quiero saber mi entrenamiento", "m_avail": "Disponibilidad", "m_budget": "Presupuesto", "m_extra": "Extra", "m_around": "sobre las", "send_mail": "Enviar por correo", "m_subject": "Reserva Random Trainer", "go_wa": "Abriendo WhatsApp…", "go_mail": "Abriendo tu aplicación de correo… Si no se abre nada, escribe a {mail}"}, "pl": {"slogan1": "Losowy trening w Tarifie", "slogan2": "Spacer, trening, medytacja, a może coś więcej?", "slogan3": "Dowiesz się, kiedy zaczniemy.", "book": "Zarezerwuj teraz", "where": "Treningi w Tarifie, Hiszpania", "faq": "Najczęstsze pytania", "footer": "Random Trainer od ", "q_who": "Kim jest Twój Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Polarifeño, instruktor kitesurfingu z doświadczeniem w wielu dyscyplinach, mieszkający w Tarifie od ponad 10 lat. Hiperaktywny umysł i ciało pełne energii oraz wiedzy, którą chętnie się dzieli. Od lat uprawia wiele sportów i aktywności umysłowych i wciąż się uczy.", "q_why": "Dlaczego losowy trening?", "a_why": "Ta sama ścieżka, te same efekty. Nowa ścieżka budzi umysł i dodaje życiu odrobinę przygody.", "q_how": "Jak to zrobić?", "a_how": "Po prostu powiedz „tak”. Zarezerwuj, przyjdź i zostaw plan mnie. Daj swojemu życiu przestrzeń na spontaniczne chwile, zamiast zawsze iść tą samą drogą.", "q_what": "Co będę robić na treningu?", "a_what": "Na tym polega niespodzianka: dowiesz się dopiero, gdy zaczniemy. Za każdym razem coś nowego: naucz się nowej umiejętności, trenuj w inny sposób albo zmuś swój umysł do innego myślenia. Nawet jeśli już robiłeś(-aś) daną aktywność, zrobisz ją pod innym kątem. Przed treningiem wypełnisz tylko krótki kwestionariusz.", "q_cost": "Ile będzie kosztował mój trening?", "a_cost": "Każdy trening jest zaprojektowany inaczej, więc dostaniesz cenę swojego treningu i możesz ją przyjąć lub nie. W kwestionariuszu możesz ustawić przedział budżetu. Wyższy budżet oznacza, że można użyć więcej sprzętu, trening może być dłuższy albo jego przygotowanie zajmie więcej czasu i dodamy dodatkowe niespodzianki. Czasami prosimy o opłatę rezerwacyjną.", "q_where": "Gdzie odbędzie się mój trening?", "a_where": "Treningi odbywają się w Tarifie. Dokładne miejsce otrzymasz w momencie, który wybierzesz w kwestionariuszu: dzień wcześniej, w dniu treningu lub 1 godzinę wcześniej.", "q_long": "Ile trwa mój trening?", "a_long": "To zależy od Twoich preferencji.", "q_weather": "A co, jeśli będzie zła pogoda?", "a_weather": "Robimy aktywność w pomieszczeniu albo cieszymy się deszczowym dniem.", "q_lang": "W jakim języku jest trening?", "a_lang": "Po angielsku, hiszpańsku lub polsku. A język ciała znam też świetnie, hahaha.", "q_book": "Jak zarezerwować?", "a_book": "Kliknij przycisk powyżej i wypełnij krótki kwestionariusz. Potem wyślij mi odpowiedzi na WhatsAppie lub e-mailem, a ustalimy razem dzień i godzinę.", "cnt": "Pytanie {n} z {t}", "done": "Gotowe", "q1": "Co lubisz robić?", "q1s": "Wybierz, ile chcesz.", "o_sports": "Sport", "o_walks": "Spacery", "o_med": "Medytacja", "o_mind": "Aktywności umysłowe", "o_any": "Cokolwiek, zaskocz mnie", "q2": "Trening prywatny czy wspólny?", "q2s": "Wolisz trening tylko dla siebie, czy możesz go dzielić z kimś jeszcze?", "o_priv": "Prywatny, tylko ja", "o_share": "Mogę trenować z kimś jeszcze", "q3": "Kiedy chcesz poznać swój trening?", "q3s": "Wybierz, kiedy powiem Ci, co będziemy robić.", "o_day": "Dzień wcześniej", "o_same": "W dniu treningu", "o_hour": "1 godzinę wcześniej", "q4": "Kiedy masz czas?", "q4s": "Wybierz dzień i porę swojego losowego treningu.", "lbl_day": "Dzień", "lbl_part": "Pora dnia", "o_morn": "Rano", "o_aft": "Po południu", "o_eve": "Wieczorem", "lbl_time": "Dokładna godzina (opcjonalnie)", "q5": "Jaki masz budżet?", "q5s": "Przesuń oba suwaki, aby ustawić przedział cenowy.", "q6": "Prawie gotowe", "q6s": "Powiedz, kim jesteś, i dodaj wszystko, co powinienem wiedzieć.", "lbl_name": "Twoje imię", "lbl_extra": "Chcesz coś dodać? (opcjonalnie)", "ph_extra": "Kontuzje, poziom doświadczenia, kto przyjdzie z Tobą…", "qdone": "To wszystko!", "qdones": "Wybierz, jak wysłać mi odpowiedzi. Odpiszę, żeby potwierdzić.", "back": "Wstecz", "thx": "Dziękuję za rezerwację!", "thxs": "Do zobaczenia wkrótce!", "close": "Zamknij", "next": "Dalej", "finish": "Zakończ", "send": "Wyślij przez WhatsApp", "e_like": "Wybierz co najmniej jedną opcję.", "e_one": "Wybierz jedną opcję.", "e_day": "Wybierz dzień.", "e_time": "Wybierz porę dnia lub dokładną godzinę.", "e_name": "Wpisz swoje imię.", "m_hi": "Cześć! Chcę zarezerwować trening z Random Trainer.", "m_name": "Imię", "m_like": "Lubię", "m_train": "Trening", "m_know": "Kiedy chcę poznać trening", "m_avail": "Termin", "m_budget": "Budżet", "m_extra": "Dodatkowo", "m_around": "około", "send_mail": "Wyślij e-mailem", "m_subject": "Rezerwacja Random Trainer", "go_wa": "Otwieram WhatsApp…", "go_mail": "Otwieram aplikację pocztową… Jeśli nic się nie otworzy, napisz na {mail}"}};
   var LOC = { en: "en-GB", es: "es-ES", pl: "pl-PL" };
   var lang = "en";
   try { lang = localStorage.getItem("lang") || ""; } catch (e) {}
@@ -517,7 +527,6 @@
     document.getElementById("qc").textContent = cur < TOTAL ? T("cnt").replace("{n}", cur + 1).replace("{t}", TOTAL) : T("done");
     next.textContent = cur === TOTAL - 1 ? T("finish") : T("next");
     err.textContent = "";
-    if (cur === TOTAL) send.href = link();
   }
   function show(i) {
     cur = i;
@@ -525,13 +534,13 @@
     document.getElementById("qbar").style.width = (Math.min(i + 1, TOTAL) / TOTAL * 100) + "%";
     back.hidden = i === 0 || i > TOTAL;
     next.hidden = i >= TOTAL;
-    send.hidden = i !== TOTAL;
     document.getElementById("qfin").hidden = i <= TOTAL;
     labels();
     var h = steps[i].querySelector("h3"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
   }
   function tl(list) { return list.map(T).join(", "); }
-  function link() {
+  var MAIL = "tomekrelski@gmail.com";
+  function msgLines() {
     var d = new Date(fdate.value + "T12:00:00");
     var day = isNaN(d) ? fdate.value : d.toLocaleDateString(LOCALE(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
     var part = checked("part")[0];
@@ -548,7 +557,12 @@
       T("m_budget") + ": €" + pmin.value + " – €" + pmax.value
     ];
     if (extra) lines.push(T("m_extra") + ": " + extra);
-    return "https://wa.me/34610017397?text=" + encodeURIComponent(lines.join("\n"));
+    return lines;
+  }
+  function waLink() { return "https://wa.me/34610017397?text=" + encodeURIComponent(msgLines().join("\n")); }
+  function mailLink() {
+    return "mailto:" + MAIL + "?subject=" + encodeURIComponent(T("m_subject") + " – " + document.getElementById("fname").value.trim()) +
+      "&body=" + encodeURIComponent(msgLines().join("\r\n"));
   }
 
   dlg.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".chips")) haptic("tick"); });
@@ -559,7 +573,27 @@
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
   next.addEventListener("click", function () { if (validate(cur)) { haptic(cur === TOTAL - 1 ? "success" : "tap"); show(cur + 1); } else haptic("error"); });
   back.addEventListener("click", function () { haptic("tick"); show(cur - 1); });
-  send.addEventListener("click", function () { haptic("success"); send.href = link(); setTimeout(function () { show(TOTAL + 1); }, 350); });
+  var sent = false, timer = null, coarse = window.matchMedia("(pointer: coarse)").matches;
+  function go(kind) {
+    if (sent) return;
+    sent = true; haptic("success");
+    setTimeout(function () {
+      show(TOTAL + 1);
+      document.getElementById("qgo").textContent = T(kind === "wa" ? "go_wa" : "go_mail").replace("{mail}", MAIL);
+    }, 60);
+    if (kind === "mail") return;
+    var url = waLink();
+    timer = setTimeout(function () {
+      if (coarse) { window.location.href = url; return; }
+      var w = window.open(url, "_blank"); if (w) w.opener = null; else window.location.href = url;
+    }, 2000);
+  }
+  send.addEventListener("click", function () { go("wa"); });
+  document.getElementById("qmail").addEventListener("click", function () {
+    this.href = mailLink();
+    go("mail");
+  });
+  dlg.addEventListener("close", function () { clearTimeout(timer); sent = false; });
   document.getElementById("qfin").addEventListener("click", function () { dlg.close(); });
   dlg.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && e.target.tagName === "INPUT" && cur < TOTAL) { e.preventDefault(); next.click(); }
