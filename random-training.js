@@ -1,4 +1,4 @@
-/* Free random training: roll, accept, track, share. Data comes from the Google Sheet (if SHEET_CSV is set) or from the list built into this page. */
+/* Free random training: roll, accept, track, share. Data comes from Supabase (if reachable) or from the list built into this page. */
 (function () {
   var dlg = document.getElementById("rt");
   var rollBtn = document.getElementById("rtroll");
@@ -8,7 +8,8 @@
     return;
   }
   var $ = function (i) { return document.getElementById(i); };
-  var SHEET_CSV = "";   /* paste the "Publish to web" CSV link of your Google Sheet here (tab: Trainings) */
+  var SB_URL = "https://aomgjisxqfnhmuhvgcrf.supabase.co";
+  var SB_KEY = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";   /* publishable key: safe to be public */
   var LOG_URL = "";     /* paste your Apps Script web app URL here to log progress in a Google Sheet */
   document.documentElement.setAttribute("data-rtlog", LOG_URL ? "1" : "0");
   var KEY = "rt_v1";
@@ -67,11 +68,35 @@
     }
     return out;
   }
-  if (SHEET_CSV && window.fetch) {
-    fetch(SHEET_CSV).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (txt) {
-      var list = fromSheet(parseCSV(txt));
-      if (list.length) { TR = list; POOL = list.slice(); }
-    }).catch(function () {});
+  /* ---- Supabase as database: if it cannot be reached, the built-in 100 trainings stay in use ---- */
+  var KEYS = ["title", "try", "desc", "tip", "warning", "progression", "gain_1d", "gain_3d", "gain_1w", "gain_1m", "gain_long"];
+  function texts(v) {
+    if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { return []; } }
+    if (Array.isArray(v)) return KEYS.map(function (k, i) { return v[i] == null ? "" : String(v[i]); });
+    if (v && typeof v === "object") return KEYS.map(function (k) { return v[k] == null ? "" : String(v[k]); });
+    return [];
+  }
+  function fromDb(rows) {
+    var out = [];
+    rows.forEach(function (r) {
+      var t = { id: r.id, c: r.category || "", d: r.difficulty || "", h: r.hazard || "none", v: r.video_url || "", x: [] };
+      String(r.extend || "").split(/[;,\s]+/).forEach(function (v) { if (v === "life") t.x.push("life"); else if (+v) t.x.push(+v); });
+      ["en", "es", "pl"].forEach(function (l) { t[l] = texts(r[l]); });
+      if (t.en[0]) out.push(t);
+    });
+    return out;
+  }
+  if (SB_URL && SB_KEY && window.fetch) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var tmo = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(SB_URL + "/rest/v1/trainings?select=id,category,difficulty,hazard,extend,video_url,en,es,pl&active=eq.true&order=id", {
+      headers: { apikey: SB_KEY }, signal: ctl ? ctl.signal : undefined
+    }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)); }).then(function (rows) {
+      clearTimeout(tmo);
+      var list = fromDb(rows);
+      if (list.length) { TR = list; POOL = list.slice(); console.info("Random Trainer: " + list.length + " trainings from the database"); }
+      else console.warn("Random Trainer: database gave no usable trainings, using the built-in list");
+    }).catch(function (e) { clearTimeout(tmo); console.warn("Random Trainer: database not reachable, using the built-in list", e); });
   }
 
   /* ---- logo: the letters change fonts, like the title of the page ---- */
