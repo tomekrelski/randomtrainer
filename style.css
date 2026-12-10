@@ -350,3 +350,10 @@
   details[hidden] { display: none; }
   #faqlist details:last-of-type { border-bottom: 0; }
   #faqlist details.lv { border-bottom: 1px solid var(--line); }
+  dialog#lg { border: 2px solid var(--ink); border-radius: 24px; padding: 0; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); color: var(--ink); background: var(--bg); overflow: auto; text-align: left; }
+  dialog#lg::backdrop { background: rgba(0,0,0,.55); }
+  dialog#lg:focus, dialog#lg:focus-visible { outline: none; }
+  #lg [hidden] { display: none !important; }
+  .chk { display: flex; gap: 12px; align-items: flex-start; margin-top: 20px; font-weight: 600; cursor: pointer; }
+  .chk input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--ink); flex: none; }
+  .lgin { text-align: center; margin: 26px 0 0; }
