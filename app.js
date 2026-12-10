@@ -1,0 +1,271 @@
+/* Random Trainer: the site itself (title letters, haptics, languages, booking questions) */
+(function () {
+  var FONTS = [
+    '"Anton", Impact, sans-serif',
+    '"Caveat", "Comic Sans MS", cursive',
+    '"Abril Fatface", Georgia, serif',
+    '"Permanent Marker", "Comic Sans MS", cursive',
+    '"Space Mono", "Courier New", monospace',
+    '"Playfair Display", Georgia, serif',
+    '"Pacifico", cursive',
+    '"Bebas Neue", Impact, sans-serif'
+  ];
+  var TEXT = ["Random", "Trainer"];
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rnd(min, max) { return Math.random() * (max - min) + min; }
+  function style(s) {
+    var i;
+    do { i = Math.floor(Math.random() * FONTS.length); } while (String(i) === s.dataset.f);
+    s.dataset.f = i;
+    s.style.fontFamily = FONTS[i];
+    s.style.fontSize = "calc(var(--u) * " + rnd(0.62, 1).toFixed(2) + ")";
+    s.style.transform = "rotate(" + rnd(-6, 6).toFixed(1) + "deg) translateY(" + rnd(-4, 4).toFixed(1) + "px)";
+    var out = Math.random() < 0.2;
+    s.style.color = out ? "#fff" : "#000";
+    s.style.webkitTextStroke = out ? "2px #000" : "0";
+  }
+  function swap(s, delay) {
+    setTimeout(function () {
+      s.style.opacity = "0";
+      setTimeout(function () { style(s); s.style.opacity = "1"; }, 220);
+    }, delay || 0);
+  }
+  function make(el) {
+    if (!el) return;
+    var letters = [];
+    TEXT.forEach(function (word) {
+      var w = document.createElement("span");
+      w.className = "word";
+      w.setAttribute("aria-hidden", "true");
+      word.split("").forEach(function (ch) {
+        var s = document.createElement("span");
+        s.textContent = ch;
+        style(s);
+        letters.push(s);
+        w.appendChild(s);
+      });
+      el.appendChild(w);
+    });
+    el.addEventListener("click", function () { letters.forEach(function (s, i) { swap(s, i * 70); }); });
+    if (!calm) {
+      setInterval(function () {
+        if (document.hidden || !el.offsetParent) return;
+        var n = Math.random() < 0.4 ? 2 : 1;
+        for (var k = 0; k < n; k++) swap(letters[Math.floor(Math.random() * letters.length)]);
+      }, 1400);
+    }
+  }
+  var title = document.getElementById("title");
+  make(title);
+  make(document.getElementById("qtitle"));
+  if (title) title.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); title.click(); } });
+})();
+
+(function () {
+  var pat = { tick: 8, tap: 14, success: [18, 50, 28], error: [30, 45, 30] };
+  var hl = document.createElement("label");
+  hl.setAttribute("aria-hidden", "true");
+  hl.style.display = "none";
+  var hi = document.createElement("input"); hi.type = "checkbox"; hi.setAttribute("switch", "");
+  hl.appendChild(hi); document.head.appendChild(hl);
+  function ios() { try { hl.click(); } catch (e) {} }
+  window.haptic = function (kind) {
+    var p = pat[kind] || 10;
+    try { if (navigator.vibrate) { navigator.vibrate(p); return; } } catch (e) {}
+    ios(); if (Array.isArray(p)) setTimeout(ios, 90);
+  };
+  function reveal(el, cls, th) {
+    if (!el) return;
+    if (!("IntersectionObserver" in window)) { el.classList.add(cls); return; }
+    var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { el.classList.add(cls); o.disconnect(); } }); }, { threshold: th, rootMargin: "0px 0px -22% 0px" });
+    o.observe(el);
+  }
+  var sl = document.querySelector(".slogan");
+  if (sl) setTimeout(function () { sl.classList.add("in"); }, 600);
+
+  var cta = document.querySelector(".cta"), badge = cta && cta.querySelector("i");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function roll() {
+    if (!badge || !badge.animate || calm) return;
+    badge.getAnimations().forEach(function (a) { a.cancel(); });
+    var X = Math.max(cta.getBoundingClientRect().left - 34 + 110, 260), R = X / 276 * 360;
+    badge.animate([
+      { transform: "translateY(-50%) translateX(" + (-X) + "px) rotate(" + (-R) + "deg)" },
+      { transform: "translateY(-50%)" }
+    ], { duration: 2400, delay: 200, easing: "cubic-bezier(.22,.7,.25,1)", fill: "backwards" });
+  }
+  if (cta && "IntersectionObserver" in window) {
+    var seen = false;
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && !seen) { seen = true; roll(); }
+        else if (!e.isIntersecting) seen = false;
+      });
+    }, { threshold: 0.6 }).observe(cta);
+  }
+})();
+
+(function () {
+  var DICT = {"en": {"slogan1": "Random training in Tarifa", "slogan2": "Walk, workout, meditation or more?", "slogan3": "You’ll find out when we start.", "book": "Book now", "where": "Training in Tarifa, Spain", "faq": "FAQ", "footer": "Random Trainer by ", "q_who": "Who is your Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. A Polarifeño and multi-discipline kite instructor who has lived in Tarifa for more than 10 years. Hyperactive mind, a body full of energy, and plenty of knowledge to share. He has practised many sports and mind activities for years, and he is always still learning.", "q_why": "Why random training?", "a_why": "Same path, same results. A new path wakes up your mind and adds a bit of adventure to your life.", "q_how": "How should I do it?", "a_how": "Just say yes. Book it, show up and leave the plan to me. Give your life room for spontaneous moments instead of following the same path every time.", "q_what": "What will I do in my training?", "a_what": "That’s the surprise: you’ll only find out when we start. Every time it’s something new: learn a new skill, train in a different way, or challenge your mind to think differently. Even if you have done the activity before, you’ll get it from a different angle. Before your training you’ll just fill in a short questionnaire.", "q_cost": "How much will my training cost?", "a_cost": "Every training is designed differently, so you’ll get a price for your training and you can accept it or not. In the questionnaire you can set your budget range. A higher budget means more equipment can be used, a longer training, or more time to prepare your training with extra surprises. Sometimes a reservation fee is requested.", "q_where": "Where will my training take place?", "a_where": "Training takes place in Tarifa. You’ll get the exact place at the time you chose in the questionnaire: the day before, the same day, or 1 hour before.", "q_long": "How long will my training take?", "a_long": "It depends on your preference.", "q_weather": "What if the weather is bad?", "a_weather": "We do an indoor activity, or we enjoy the rainy day.", "q_lang": "Which language is the training in?", "a_lang": "English, Spanish or Polish. And I know body language very well too, haha.", "q_book": "How do I book?", "a_book": "Press the button above and fill in the short questionnaire. Then send your answers to me on WhatsApp or by email, and we’ll agree on a day and time together.", "cnt": "Question {n} of {t}", "done": "All done", "q1": "What do you like to do?", "q1s": "Pick as many as you want.", "o_sports": "Sports", "o_walks": "Walks", "o_med": "Meditation", "o_mind": "Mind activities", "o_any": "Anything, surprise me", "q2": "Private training or shared?", "q2s": "Would you like the training just for you, or is it okay to share it with someone else?", "o_priv": "Private, just me", "o_share": "Okay to share with someone else", "q3": "When do you want to know about your training?", "q3s": "Choose when I tell you what we’ll do.", "o_day": "The day before", "o_same": "The same day", "o_hour": "1 hour before", "q4": "When are you available?", "q4s": "Pick a day and a time for your random training.", "lbl_day": "Day", "lbl_part": "Time of day", "o_morn": "Morning", "o_aft": "Afternoon", "o_eve": "Evening", "lbl_time": "Exact time (optional)", "q5": "What’s your price range?", "q5s": "Move both handles to set your budget.", "q6": "Almost done", "q6s": "Tell me who you are and anything else I should know.", "lbl_name": "Your name", "lbl_extra": "Anything you want to add? (optional)", "ph_extra": "Injuries, experience level, who comes with you…", "qdone": "That’s everything!", "qdones": "Choose how to send me your answers. I’ll reply to confirm.", "back": "Back", "thx": "Thank you for your reservation!", "thxs": "See you soon.", "close": "Close", "next": "Next", "finish": "Finish", "send": "Send on WhatsApp", "e_like": "Please pick at least one option.", "e_one": "Please choose one option.", "e_day": "Please choose a day.", "e_time": "Please choose a time of day or an exact time.", "e_name": "Please write your name.", "m_hi": "Hi! I want to book a training with Random Trainer.", "m_name": "Name", "m_like": "I like", "m_train": "Training", "m_know": "Tell me about my training", "m_avail": "Available", "m_budget": "Budget", "m_extra": "Extra", "m_around": "around", "send_mail": "Send by email", "m_subject": "Random Trainer booking", "go_wa": "Opening WhatsApp…", "go_mail": "Opening your email app… If nothing opens, write to {mail}", "lbl_dur": "How long can your training be?", "o_1h": "1 hour", "o_2h": "2 hours", "o_nolimit": "No limit", "e_dur": "Please choose how long.", "m_dur": "Duration", "lbl_contact": "WhatsApp number or email (optional)", "privacy": "Your answers are stored in a private spreadsheet to organise your training.", "m_contact": "Contact", "rt_free": "Free random trainings", "rt_free2": "to do wherever you are", "rt_roll": "Random training", "rt_my": "My Random Trainings", "rt_pts": "pts", "rt_title": "Your random training", "rt_your": "Your progress", "rt_rolling": "Rolling…", "rt_cat": "Category", "rt_lvl": "Level", "rt_len": "Length", "rt_1day": "1-day try", "rt_info": "What do these mean?", "rt_i_cat": "<b>Category</b> is the area of life this training works on.", "rt_i_lvl": "<b>Level</b>: Easy is for anyone, today. Medium needs some effort or care. Difficult needs preparation or experience.", "rt_i_len": "<b>1-day try</b> means you start with one day only. Like it? You can extend it.", "rt_tap": "Tap for details", "rt_tip_tap": "Tap the panda for a tip", "rt_try": "Try it today", "rt_ptip": "Panda tip", "rt_gain": "What you get if you continue", "rt_gain_note": "Results vary from person to person.", "rt_g1": "Day 1", "rt_g3": "3 days", "rt_g7": "1 week", "rt_g30": "1 month", "rt_gl": "Long term", "rt_careful": "Careful", "rt_extra": "This one needs extra care.", "rt_risk_h": "Your training, your risk.", "rt_risk": "You do every training at your own risk. Some can be dangerous if done without care or preparation. Scale it to your own ability, start easier than you think, and stop if you feel pain, dizziness or anything unusual. This is not medical advice.", "rt_more": "More about this training", "rt_prog": "Progression", "rt_video": "Video coming soon", "rt_video_go": "Watch the video", "rt_again": "Another random training", "rt_accept": "Accept", "rt_start_h": "Great, let’s start", "rt_start_sub": "Your progress is saved on this device. If you leave a contact, I can send you feedback.", "rt_when": "When will you do it?", "rt_today": "Today", "rt_tomorrow": "Tomorrow", "rt_why": "Most trainings are easy enough to do today. Why wait?", "rt_priv": "Your name and progress are stored in a private spreadsheet to follow your progress.", "rt_go": "Start", "rt_for": "Training for {n}", "rt_day": "Day {n} of {t}", "rt_day_open": "Day {n} · lifetime", "rt_alldone": "All days done", "rt_done": "Done today ✓", "rt_done_today": "Done for today ✓", "rt_starts_tm": "Starts tomorrow", "rt_streak": "Day streak: {s}", "rt_points": "Panda points: {p}", "rt_c1": "Day {n} done. Nice work.", "rt_c3": "3 days in a row. The panda is dancing.", "rt_c7": "A full week! The panda is dancing.", "rt_cfin": "Training finished! The panda is proud of you.", "rt_cfin1": "Day 1 done. The panda is proud. Keep going?", "rt_c_today": "Today is day 1. The panda is with you.", "rt_c_tmr": "See you tomorrow. The panda will wait for you.", "rt_keep": "Well done! Keep going?", "rt_notnow": "Not now", "rt_d3": "3 days", "rt_w1": "1 week", "rt_m1": "1 month", "rt_y1": "1 year", "rt_life": "Lifetime", "rt_remind": "Reminder time", "rt_cal_g": "Google Calendar", "rt_cal_i": "Apple / Outlook (.ics)", "rt_share": "Share", "rt_share_txt": "I accepted a random training: {t}. Get yours at randomtrainer.com", "rt_copied": "Copied", "rt_cal_title": "Random training: {t}", "rt_all": "See all my Random Trainings", "rt_empty": "No trainings yet. Roll the dice to start your first one.", "rt_active": "Active", "rt_finished": "Finished", "rt_st_pts": "Panda points", "rt_st_streak": "Day streak", "rt_st_fin": "Finished", "rt_saved": "Saved on this device.", "rt_new": "Roll a new training", "rt_err": "Couldn’t load trainings.", "faq_filter": "Filter the questions", "faq_all": "All", "faq_live": "Live random training", "faq_free": "Free random trainings", "q_f1": "What are the free random trainings?", "a_f1": "Small challenges you can do anywhere in the world. Press “Random training” and you get one at random. The training with me in Tarifa is a different, real-life experience.", "q_f2": "Is it really free? Do I need an account?", "a_f2": "Yes, it is free. There is no account and no password. A name is optional and a contact is optional too.", "q_f3": "How does it work?", "a_f3": "You press the button and get a random training. You try it for one day. If you like it, you can extend it (for example to 3 days, a week or a month). Every day you finish gives you 10 Panda points.", "q_f4": "Is it safe?", "a_f4": "Every training has its own warning. You do everything at your own risk and at your own level, and you stop if you feel pain, dizziness or anything unusual. It is not medical advice. If you have a health condition, ask your doctor first.", "q_f5": "Where is my progress saved? What if I change phone?", "a_f5": "It is saved in your browser, on your device. If you clear the browser or change phone, you start again.", "q_f6": "What happens with my name and contact?", "a_f6": "They are optional. If you leave them, I keep them in a private spreadsheet to follow your progress and send you feedback. I don’t share them, and you can ask me to delete them at any time.", "a_f6off": "They are optional, and nothing is stored on my side. Your name, your contact and your progress stay on your own device.", "q_f7": "Can I get a reminder or share it?", "a_f7": "Yes. After you accept a training, you can add it to your calendar (Google, Apple or Outlook) and share it with friends.", "rt_c_Body": "Body", "rt_c_Mind": "Mind", "rt_c_Calm": "Calm", "rt_c_Social": "Social", "rt_c_Skills": "Skills", "rt_c_Attention": "Attention", "rt_c_Nature": "Nature", "rt_c_Creative": "Creative", "rt_c_Courage": "Courage", "rt_c_FoodRest": "Food & Rest", "rt_d_Easy": "Easy", "rt_d_Medium": "Medium", "rt_d_Difficult": "Difficult"}, "es": {"slogan1": "Entrenamiento aleatorio en Tarifa", "slogan2": "¿Caminar, entrenar, meditar o más?", "slogan3": "Lo descubrirás cuando empecemos.", "book": "Reservar ahora", "where": "Entrenamientos en Tarifa, España", "faq": "Preguntas frecuentes", "footer": "Random Trainer por ", "q_who": "¿Quién es tu Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Instructor de kite polarifeño con experiencia en muchas disciplinas, que vive en Tarifa desde hace más de 10 años. Mente y cuerpo hiperactivos, llenos de energía y de conocimientos para compartir. Practica muchos deportes y actividades mentales desde hace años y siempre sigue aprendiendo.", "q_why": "¿Por qué un entrenamiento sorpresa?", "a_why": "Mismo camino, mismos resultados. Un camino nuevo despierta tu mente y le da un toque de aventura a tu vida.", "q_how": "¿Cómo lo hago?", "a_how": "Simplemente di que sí. Reserva, aparece y deja el plan en mis manos. Dale espacio a tu vida para momentos espontáneos en vez de seguir siempre el mismo camino.", "q_what": "¿Qué haré en mi entrenamiento?", "a_what": "Esa es la sorpresa: solo lo descubrirás cuando empecemos. Cada vez es algo nuevo: aprende una habilidad nueva, entrena de otra forma o rétate a pensar de manera diferente. Aunque ya hayas hecho la actividad antes, la vivirás desde otro ángulo. Antes de tu entrenamiento solo rellenarás un cuestionario corto.", "q_cost": "¿Cuánto costará mi entrenamiento?", "a_cost": "Cada entrenamiento se diseña de forma diferente, así que recibirás un precio para el tuyo y podrás aceptarlo o no. En el cuestionario puedes fijar tu rango de presupuesto. Un presupuesto mayor significa que se puede usar más material, un entrenamiento más largo o más tiempo de preparación con sorpresas extra. A veces se pide una cuota de reserva.", "q_where": "¿Dónde será mi entrenamiento?", "a_where": "Los entrenamientos son en Tarifa. Recibirás el lugar exacto en el momento que elijas en el cuestionario: el día anterior, el mismo día o 1 hora antes.", "q_long": "¿Cuánto dura mi entrenamiento?", "a_long": "Depende de tus preferencias.", "q_weather": "¿Y si hace mal tiempo?", "a_weather": "Hacemos una actividad en interior o disfrutamos del día de lluvia.", "q_lang": "¿En qué idioma es el entrenamiento?", "a_lang": "En inglés, español o polaco. Y el lenguaje corporal también lo domino muy bien, jajaja.", "q_book": "¿Cómo reservo?", "a_book": "Pulsa el botón de arriba y rellena el cuestionario corto. Después envíame tus respuestas por WhatsApp o por correo y acordamos juntos día y hora.", "cnt": "Pregunta {n} de {t}", "done": "Todo listo", "q1": "¿Qué te gusta hacer?", "q1s": "Elige todo lo que quieras.", "o_sports": "Deportes", "o_walks": "Paseos", "o_med": "Meditación", "o_mind": "Actividades mentales", "o_any": "Cualquier cosa, sorpréndeme", "q2": "¿Entrenamiento privado o compartido?", "q2s": "¿Lo quieres solo para ti o te parece bien compartirlo con otra persona?", "o_priv": "Privado, solo yo", "o_share": "Me parece bien compartirlo", "q3": "¿Cuándo te cuento lo que haremos?", "q3s": "Elige el momento que prefieras para saberlo.", "o_day": "El día anterior", "o_same": "El mismo día", "o_hour": "1 hora antes", "q4": "¿Cuándo estás disponible?", "q4s": "Elige un día y una hora para tu entrenamiento aleatorio.", "lbl_day": "Día", "lbl_part": "Momento del día", "o_morn": "Mañana", "o_aft": "Tarde", "o_eve": "Noche", "lbl_time": "Hora exacta (opcional)", "q5": "¿Cuál es tu presupuesto?", "q5s": "Mueve los dos controles para fijar tu rango de precio.", "q6": "Casi listo", "q6s": "Dime quién eres y cualquier otra cosa que deba saber.", "lbl_name": "Tu nombre", "lbl_extra": "¿Quieres añadir algo? (opcional)", "ph_extra": "Lesiones, nivel de experiencia, quién viene contigo…", "qdone": "¡Eso es todo!", "qdones": "Elige cómo enviarme tus respuestas. Te responderé para confirmar.", "back": "Atrás", "thx": "¡Gracias por tu reserva!", "thxs": "¡Nos vemos pronto!", "close": "Cerrar", "next": "Siguiente", "finish": "Terminar", "send": "Enviar por WhatsApp", "e_like": "Elige al menos una opción.", "e_one": "Elige una opción.", "e_day": "Elige un día.", "e_time": "Elige un momento del día o una hora exacta.", "e_name": "Escribe tu nombre.", "m_hi": "¡Hola! Quiero reservar un entrenamiento con Random Trainer.", "m_name": "Nombre", "m_like": "Me gusta", "m_train": "Entrenamiento", "m_know": "Quiero saber mi entrenamiento", "m_avail": "Disponibilidad", "m_budget": "Presupuesto", "m_extra": "Extra", "m_around": "sobre las", "send_mail": "Enviar por correo", "m_subject": "Reserva Random Trainer", "go_wa": "Abriendo WhatsApp…", "go_mail": "Abriendo tu aplicación de correo… Si no se abre nada, escribe a {mail}", "lbl_dur": "¿Cuánto tiempo puede durar tu entrenamiento?", "o_1h": "1 hora", "o_2h": "2 horas", "o_nolimit": "Sin límite", "e_dur": "Elige cuánto tiempo.", "m_dur": "Duración", "lbl_contact": "Número de WhatsApp o correo (opcional)", "privacy": "Tus respuestas se guardan en una hoja de cálculo privada para organizar tu entrenamiento.", "m_contact": "Contacto", "rt_free": "Entrenamientos aleatorios gratis", "rt_free2": "para hacer donde estés", "rt_roll": "Entrenamiento aleatorio", "rt_my": "Mis Entrenamientos Aleatorios", "rt_pts": "pts", "rt_title": "Tu entrenamiento aleatorio", "rt_your": "Tu progreso", "rt_rolling": "Tirando…", "rt_cat": "Categoría", "rt_lvl": "Nivel", "rt_len": "Duración", "rt_1day": "Prueba de 1 día", "rt_info": "¿Qué significan?", "rt_i_cat": "<b>Categoría</b> es el área de la vida en la que trabaja este entrenamiento.", "rt_i_lvl": "<b>Nivel</b>: Fácil es para cualquiera, hoy. Medio requiere algo de esfuerzo o cuidado. Difícil requiere preparación o experiencia.", "rt_i_len": "<b>Prueba de 1 día</b> significa que empiezas con un solo día. ¿Te gusta? Puedes ampliarla.", "rt_tap": "Toca para ver los detalles", "rt_tip_tap": "Toca al panda para ver un consejo", "rt_try": "Pruébalo hoy", "rt_ptip": "Consejo del panda", "rt_gain": "Lo que consigues si continúas", "rt_gain_note": "Los resultados varían de una persona a otra.", "rt_g1": "Día 1", "rt_g3": "3 días", "rt_g7": "1 semana", "rt_g30": "1 mes", "rt_gl": "A largo plazo", "rt_careful": "Cuidado", "rt_extra": "Este requiere un cuidado especial.", "rt_risk_h": "Tu entrenamiento, tu riesgo.", "rt_risk": "Haces cada entrenamiento bajo tu propio riesgo. Algunos pueden ser peligrosos si se hacen sin cuidado o preparación. Adáptalo a tu propia capacidad, empieza más fácil de lo que crees y para si sientes dolor, mareo o cualquier cosa extraña. Esto no es consejo médico.", "rt_more": "Más sobre este entrenamiento", "rt_prog": "Progresión", "rt_video": "Vídeo próximamente", "rt_video_go": "Ver el vídeo", "rt_again": "Otro entrenamiento aleatorio", "rt_accept": "Aceptar", "rt_start_h": "Genial, empecemos", "rt_start_sub": "Tu progreso se guarda en este dispositivo. Si dejas un contacto, puedo enviarte comentarios.", "rt_when": "¿Cuándo lo harás?", "rt_today": "Hoy", "rt_tomorrow": "Mañana", "rt_why": "La mayoría de los entrenamientos son lo bastante fáciles para hacerlos hoy. ¿Por qué esperar?", "rt_priv": "Tu nombre y tu progreso se guardan en una hoja de cálculo privada para seguir tu progreso.", "rt_go": "Empezar", "rt_for": "Entrenamiento de {n}", "rt_day": "Día {n} de {t}", "rt_day_open": "Día {n} · de por vida", "rt_alldone": "Todos los días hechos", "rt_done": "Hecho hoy ✓", "rt_done_today": "Hecho por hoy ✓", "rt_starts_tm": "Empieza mañana", "rt_streak": "Días seguidos: {s}", "rt_points": "Puntos panda: {p}", "rt_c1": "Día {n} hecho. Buen trabajo.", "rt_c3": "3 días seguidos. El panda baila.", "rt_c7": "¡Una semana entera! El panda baila.", "rt_cfin": "¡Entrenamiento terminado! El panda está orgulloso de ti.", "rt_cfin1": "Día 1 hecho. El panda está orgulloso. ¿Sigues?", "rt_c_today": "Hoy es el día 1. El panda está contigo.", "rt_c_tmr": "Hasta mañana. El panda te espera.", "rt_keep": "¡Bien hecho! ¿Quieres seguir?", "rt_notnow": "Ahora no", "rt_d3": "3 días", "rt_w1": "1 semana", "rt_m1": "1 mes", "rt_y1": "1 año", "rt_life": "De por vida", "rt_remind": "Hora del recordatorio", "rt_cal_g": "Google Calendar", "rt_cal_i": "Apple / Outlook (.ics)", "rt_share": "Compartir", "rt_share_txt": "He aceptado un entrenamiento aleatorio: {t}. Consigue el tuyo en randomtrainer.com", "rt_copied": "Copiado", "rt_cal_title": "Entrenamiento aleatorio: {t}", "rt_all": "Ver todos mis Entrenamientos Aleatorios", "rt_empty": "Aún no tienes entrenamientos. Tira el dado para empezar el primero.", "rt_active": "Activo", "rt_finished": "Terminado", "rt_st_pts": "Puntos panda", "rt_st_streak": "Días seguidos", "rt_st_fin": "Terminados", "rt_saved": "Guardado en este dispositivo.", "rt_new": "Tira un nuevo entrenamiento", "rt_err": "No se pudieron cargar los entrenamientos.", "faq_filter": "Filtrar las preguntas", "faq_all": "Todas", "faq_live": "Entrenamiento aleatorio en vivo", "faq_free": "Entrenamientos aleatorios gratis", "q_f1": "¿Qué son los entrenamientos aleatorios gratis?", "a_f1": "Pequeños retos que puedes hacer en cualquier lugar del mundo. Pulsa “Entrenamiento aleatorio” y recibes uno al azar. El entrenamiento conmigo en Tarifa es una experiencia distinta, en la vida real.", "q_f2": "¿Es de verdad gratis? ¿Necesito una cuenta?", "a_f2": "Sí, es gratis. No hay cuenta ni contraseña. El nombre es opcional y el contacto también.", "q_f3": "¿Cómo funciona?", "a_f3": "Pulsas el botón y recibes un entrenamiento al azar. Lo pruebas durante un día. Si te gusta, puedes ampliarlo (por ejemplo a 3 días, una semana o un mes). Cada día que terminas te da 10 puntos panda.", "q_f4": "¿Es seguro?", "a_f4": "Cada entrenamiento tiene su propia advertencia. Haces todo bajo tu propio riesgo y a tu propio nivel, y paras si sientes dolor, mareo o algo raro. No es consejo médico. Si tienes alguna condición de salud, consulta antes a tu médico.", "q_f5": "¿Dónde se guarda mi progreso? ¿Y si cambio de móvil?", "a_f5": "Se guarda en tu navegador, en tu dispositivo. Si borras el navegador o cambias de móvil, empiezas de nuevo.", "q_f6": "¿Qué pasa con mi nombre y mi contacto?", "a_f6": "Son opcionales. Si los dejas, los guardo en una hoja de cálculo privada para seguir tu progreso y enviarte comentarios. No los comparto y puedes pedirme que los borre en cualquier momento.", "a_f6off": "Son opcionales y no se guarda nada por mi parte. Tu nombre, tu contacto y tu progreso se quedan en tu propio dispositivo.", "q_f7": "¿Puedo recibir un recordatorio o compartirlo?", "a_f7": "Sí. Después de aceptar un entrenamiento, puedes añadirlo a tu calendario (Google, Apple u Outlook) y compartirlo con tus amigos.", "rt_c_Body": "Cuerpo", "rt_c_Mind": "Mente", "rt_c_Calm": "Calma", "rt_c_Social": "Social", "rt_c_Skills": "Habilidades", "rt_c_Attention": "Atención", "rt_c_Nature": "Naturaleza", "rt_c_Creative": "Creatividad", "rt_c_Courage": "Valentía", "rt_c_FoodRest": "Comida y descanso", "rt_d_Easy": "Fácil", "rt_d_Medium": "Medio", "rt_d_Difficult": "Difícil"}, "pl": {"slogan1": "Losowy trening w Tarifie", "slogan2": "Spacer, trening, medytacja i więcej?", "slogan3": "Dowiesz się, kiedy zaczniemy.", "book": "Zarezerwuj teraz", "where": "Treningi w Tarifie, Hiszpania", "faq": "Najczęstsze pytania", "footer": "Random Trainer od ", "q_who": "Kim jest Twój Random Trainer?", "a_who": "<a href='https://tomekrelski.github.io/kungsurfpanda/en/index.html' target='_blank' rel='noopener'>Kung Surf Panda</a>. Polarifeño, instruktor kitesurfingu z doświadczeniem w wielu dyscyplinach, mieszkający w Tarifie od ponad 10 lat. Hiperaktywny umysł i ciało pełne energii oraz wiedzy, którą chętnie się dzieli. Od lat uprawia wiele sportów i aktywności umysłowych i wciąż się uczy.", "q_why": "Dlaczego losowy trening?", "a_why": "Ta sama ścieżka, te same efekty. Nowa ścieżka budzi umysł i dodaje życiu odrobinę przygody.", "q_how": "Jak to zrobić?", "a_how": "Po prostu powiedz „tak”. Zarezerwuj, przyjdź i zostaw plan mnie. Daj swojemu życiu przestrzeń na spontaniczne chwile, zamiast zawsze iść tą samą drogą.", "q_what": "Co będę robić na treningu?", "a_what": "Na tym polega niespodzianka: dowiesz się dopiero, gdy zaczniemy. Za każdym razem coś nowego: naucz się nowej umiejętności, trenuj w inny sposób albo zmuś swój umysł do innego myślenia. Nawet jeśli już robiłeś(-aś) daną aktywność, zrobisz ją pod innym kątem. Przed treningiem wypełnisz tylko krótki kwestionariusz.", "q_cost": "Ile będzie kosztował mój trening?", "a_cost": "Każdy trening jest zaprojektowany inaczej, więc dostaniesz cenę swojego treningu i możesz ją przyjąć lub nie. W kwestionariuszu możesz ustawić przedział budżetu. Wyższy budżet oznacza, że można użyć więcej sprzętu, trening może być dłuższy albo jego przygotowanie zajmie więcej czasu i dodamy dodatkowe niespodzianki. Czasami prosimy o opłatę rezerwacyjną.", "q_where": "Gdzie odbędzie się mój trening?", "a_where": "Treningi odbywają się w Tarifie. Dokładne miejsce otrzymasz w momencie, który wybierzesz w kwestionariuszu: dzień wcześniej, w dniu treningu lub 1 godzinę wcześniej.", "q_long": "Ile trwa mój trening?", "a_long": "To zależy od Twoich preferencji.", "q_weather": "A co, jeśli będzie zła pogoda?", "a_weather": "Robimy aktywność w pomieszczeniu albo cieszymy się deszczowym dniem.", "q_lang": "W jakim języku jest trening?", "a_lang": "Po angielsku, hiszpańsku lub polsku. A język ciała znam też świetnie, hahaha.", "q_book": "Jak zarezerwować?", "a_book": "Kliknij przycisk powyżej i wypełnij krótki kwestionariusz. Potem wyślij mi odpowiedzi na WhatsAppie lub e-mailem, a ustalimy razem dzień i godzinę.", "cnt": "Pytanie {n} z {t}", "done": "Gotowe", "q1": "Co lubisz robić?", "q1s": "Wybierz, ile chcesz.", "o_sports": "Sport", "o_walks": "Spacery", "o_med": "Medytacja", "o_mind": "Aktywności umysłowe", "o_any": "Cokolwiek, zaskocz mnie", "q2": "Trening prywatny czy wspólny?", "q2s": "Wolisz trening tylko dla siebie, czy możesz go dzielić z kimś jeszcze?", "o_priv": "Prywatny, tylko ja", "o_share": "Mogę trenować z kimś jeszcze", "q3": "Kiedy chcesz dowiedzieć się o swoim treningu?", "q3s": "Wybierz, kiedy powiem Ci, co będziemy robić.", "o_day": "Dzień wcześniej", "o_same": "W dniu treningu", "o_hour": "1 godzinę wcześniej", "q4": "Kiedy masz czas?", "q4s": "Wybierz dzień i porę swojego losowego treningu.", "lbl_day": "Dzień", "lbl_part": "Pora dnia", "o_morn": "Rano", "o_aft": "Po południu", "o_eve": "Wieczorem", "lbl_time": "Dokładna godzina (opcjonalnie)", "q5": "Jaki masz budżet?", "q5s": "Przesuń oba suwaki, aby ustawić przedział cenowy.", "q6": "Prawie gotowe", "q6s": "Powiedz, kim jesteś, i dodaj wszystko, co powinienem wiedzieć.", "lbl_name": "Twoje imię", "lbl_extra": "Chcesz coś dodać? (opcjonalnie)", "ph_extra": "Kontuzje, poziom doświadczenia, kto przyjdzie z Tobą…", "qdone": "To wszystko!", "qdones": "Wybierz, jak wysłać mi odpowiedzi. Odpiszę, żeby potwierdzić.", "back": "Wstecz", "thx": "Dziękuję za rezerwację!", "thxs": "Do zobaczenia wkrótce!", "close": "Zamknij", "next": "Dalej", "finish": "Zakończ", "send": "Wyślij przez WhatsApp", "e_like": "Wybierz co najmniej jedną opcję.", "e_one": "Wybierz jedną opcję.", "e_day": "Wybierz dzień.", "e_time": "Wybierz porę dnia lub dokładną godzinę.", "e_name": "Wpisz swoje imię.", "m_hi": "Cześć! Chcę zarezerwować trening z Random Trainer.", "m_name": "Imię", "m_like": "Lubię", "m_train": "Trening", "m_know": "Kiedy chcę poznać trening", "m_avail": "Termin", "m_budget": "Budżet", "m_extra": "Dodatkowo", "m_around": "około", "send_mail": "Wyślij e-mailem", "m_subject": "Rezerwacja Random Trainer", "go_wa": "Otwieram WhatsApp…", "go_mail": "Otwieram aplikację pocztową… Jeśli nic się nie otworzy, napisz na {mail}", "lbl_dur": "Jak długo może trwać Twój trening?", "o_1h": "1 godzina", "o_2h": "2 godziny", "o_nolimit": "Bez limitu", "e_dur": "Wybierz, jak długo.", "m_dur": "Czas trwania", "lbl_contact": "Numer WhatsApp lub e-mail (opcjonalnie)", "privacy": "Twoje odpowiedzi są zapisywane w prywatnym arkuszu, aby zorganizować Twój trening.", "m_contact": "Kontakt", "rt_free": "Darmowe losowe treningi", "rt_free2": "do zrobienia, gdziekolwiek jesteś", "rt_roll": "Losowy trening", "rt_my": "Moje Losowe Treningi", "rt_pts": "pkt", "rt_title": "Twój losowy trening", "rt_your": "Twój postęp", "rt_rolling": "Losuję…", "rt_cat": "Kategoria", "rt_lvl": "Poziom", "rt_len": "Czas", "rt_1day": "Próba na 1 dzień", "rt_info": "Co to znaczy?", "rt_i_cat": "<b>Kategoria</b> to obszar życia, nad którym pracuje ten trening.", "rt_i_lvl": "<b>Poziom</b>: Łatwy jest dla każdego, już dziś. Średni wymaga wysiłku lub ostrożności. Trudny wymaga przygotowania lub doświadczenia.", "rt_i_len": "<b>Próba na 1 dzień</b> oznacza, że zaczynasz tylko od jednego dnia. Spodobało się? Możesz ją przedłużyć.", "rt_tap": "Dotknij, aby zobaczyć szczegóły", "rt_tip_tap": "Dotknij pandy, aby poznać radę", "rt_try": "Spróbuj dziś", "rt_ptip": "Rada pandy", "rt_gain": "Co zyskasz, jeśli będziesz kontynuować", "rt_gain_note": "Efekty są różne u różnych osób.", "rt_g1": "Dzień 1", "rt_g3": "3 dni", "rt_g7": "1 tydzień", "rt_g30": "1 miesiąc", "rt_gl": "Długoterminowo", "rt_careful": "Uwaga", "rt_extra": "Ten wymaga szczególnej ostrożności.", "rt_risk_h": "Twój trening, Twoje ryzyko.", "rt_risk": "Każdy trening wykonujesz na własne ryzyko. Niektóre mogą być niebezpieczne, jeśli robisz je bez ostrożności lub przygotowania. Dostosuj trening do swoich możliwości, zacznij łatwiej, niż myślisz, i przerwij, jeśli poczujesz ból, zawroty głowy lub cokolwiek niepokojącego. To nie jest porada medyczna.", "rt_more": "Więcej o tym treningu", "rt_prog": "Progresja", "rt_video": "Wideo wkrótce", "rt_video_go": "Obejrzyj wideo", "rt_again": "Kolejny losowy trening", "rt_accept": "Akceptuję", "rt_start_h": "Świetnie, zaczynamy", "rt_start_sub": "Twój postęp jest zapisywany na tym urządzeniu. Jeśli zostawisz kontakt, mogę przesłać Ci informację zwrotną.", "rt_when": "Kiedy to zrobisz?", "rt_today": "Dziś", "rt_tomorrow": "Jutro", "rt_why": "Większość treningów jest na tyle łatwa, że możesz zrobić je dziś. Po co czekać?", "rt_priv": "Twoje imię i postęp są zapisywane w prywatnym arkuszu, aby śledzić Twój postęp.", "rt_go": "Zaczynam", "rt_for": "Trening: {n}", "rt_day": "Dzień {n} z {t}", "rt_day_open": "Dzień {n} · na całe życie", "rt_alldone": "Wszystkie dni zrobione", "rt_done": "Zrobione dziś ✓", "rt_done_today": "Na dziś zrobione ✓", "rt_starts_tm": "Zaczyna się jutro", "rt_streak": "Dni z rzędu: {s}", "rt_points": "Punkty pandy: {p}", "rt_c1": "Dzień {n} zrobiony. Dobra robota.", "rt_c3": "3 dni z rzędu. Panda tańczy.", "rt_c7": "Cały tydzień! Panda tańczy.", "rt_cfin": "Trening ukończony! Panda jest z Ciebie dumna.", "rt_cfin1": "Dzień 1 zrobiony. Panda jest dumna. Kontynuujesz?", "rt_c_today": "Dziś dzień 1. Panda jest z Tobą.", "rt_c_tmr": "Do jutra. Panda na Ciebie poczeka.", "rt_keep": "Dobra robota! Chcesz kontynuować?", "rt_notnow": "Nie teraz", "rt_d3": "3 dni", "rt_w1": "1 tydzień", "rt_m1": "1 miesiąc", "rt_y1": "1 rok", "rt_life": "Na całe życie", "rt_remind": "Godzina przypomnienia", "rt_cal_g": "Kalendarz Google", "rt_cal_i": "Apple / Outlook (.ics)", "rt_share": "Udostępnij", "rt_share_txt": "Przyjąłem(-ęłam) losowy trening: {t}. Wylosuj swój na randomtrainer.com", "rt_copied": "Skopiowano", "rt_cal_title": "Losowy trening: {t}", "rt_all": "Zobacz wszystkie moje Losowe Treningi", "rt_empty": "Nie masz jeszcze treningów. Rzuć kostką, aby zacząć pierwszy.", "rt_active": "Aktywny", "rt_finished": "Ukończony", "rt_st_pts": "Punkty pandy", "rt_st_streak": "Dni z rzędu", "rt_st_fin": "Ukończone", "rt_saved": "Zapisane na tym urządzeniu.", "rt_new": "Wylosuj nowy trening", "rt_err": "Nie udało się wczytać treningów.", "faq_filter": "Filtruj pytania", "faq_all": "Wszystkie", "faq_live": "Losowy trening na żywo", "faq_free": "Darmowe losowe treningi", "q_f1": "Czym są darmowe losowe treningi?", "a_f1": "Małe wyzwania, które możesz robić w dowolnym miejscu na świecie. Naciśnij „Losowy trening” i dostajesz jeden losowy. Trening ze mną w Tarifie to inne doświadczenie, na żywo.", "q_f2": "Czy to naprawdę za darmo? Czy potrzebuję konta?", "a_f2": "Tak, to za darmo. Nie ma konta ani hasła. Imię jest opcjonalne, kontakt też.", "q_f3": "Jak to działa?", "a_f3": "Naciskasz przycisk i dostajesz losowy trening. Próbujesz go przez jeden dzień. Jeśli Ci się spodoba, możesz go przedłużyć (na przykład do 3 dni, tygodnia lub miesiąca). Każdy zrobiony dzień daje Ci 10 punktów pandy.", "q_f4": "Czy to bezpieczne?", "a_f4": "Każdy trening ma własne ostrzeżenie. Wszystko robisz na własne ryzyko i na swoim poziomie, i przerywasz, jeśli poczujesz ból, zawroty głowy lub cokolwiek niepokojącego. To nie jest porada medyczna. Jeśli masz problem zdrowotny, najpierw zapytaj lekarza.", "q_f5": "Gdzie zapisuje się mój postęp? A jeśli zmienię telefon?", "a_f5": "Zapisuje się w Twojej przeglądarce, na Twoim urządzeniu. Jeśli wyczyścisz przeglądarkę lub zmienisz telefon, zaczynasz od nowa.", "q_f6": "Co dzieje się z moim imieniem i kontaktem?", "a_f6": "Są opcjonalne. Jeśli je zostawisz, przechowuję je w prywatnym arkuszu, aby śledzić Twój postęp i wysyłać Ci informację zwrotną. Nie udostępniam ich nikomu i możesz poprosić mnie o usunięcie w każdej chwili.", "a_f6off": "Są opcjonalne i nic nie jest zapisywane po mojej stronie. Twoje imię, kontakt i postęp zostają na Twoim urządzeniu.", "q_f7": "Czy mogę dostać przypomnienie albo się tym podzielić?", "a_f7": "Tak. Po przyjęciu treningu możesz dodać go do kalendarza (Google, Apple lub Outlook) i podzielić się nim ze znajomymi.", "rt_c_Body": "Ciało", "rt_c_Mind": "Umysł", "rt_c_Calm": "Spokój", "rt_c_Social": "Społeczne", "rt_c_Skills": "Umiejętności", "rt_c_Attention": "Uwaga", "rt_c_Nature": "Natura", "rt_c_Creative": "Kreatywność", "rt_c_Courage": "Odwaga", "rt_c_FoodRest": "Jedzenie i odpoczynek", "rt_d_Easy": "Łatwy", "rt_d_Medium": "Średni", "rt_d_Difficult": "Trudny"}};
+  var LOC = { en: "en-GB", es: "es-ES", pl: "pl-PL" };
+  var lang = "en";
+  try { lang = localStorage.getItem("lang") || ""; } catch (e) {}
+  if (!DICT[lang]) { var n = (navigator.language || "en").slice(0, 2).toLowerCase(); lang = DICT[n] ? n : "en"; }
+  window.TE = function (k) { return DICT.en[k] || k; };
+  window.T = function (k) { return (DICT[lang] && DICT[lang][k]) || DICT.en[k] || k; };
+  window.LOCALE = function () { return LOC[lang]; };
+  function apply() {
+    document.documentElement.lang = lang;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { var v = window.T(el.getAttribute("data-i18n")); if (el.hasAttribute("data-html")) el.innerHTML = v; else el.textContent = v; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n-ph]"), function (el) { el.placeholder = window.T(el.getAttribute("data-i18n-ph")); });
+    Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-l") === lang ? "true" : "false"); });
+    if (window.__qrefresh) window.__qrefresh();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (b) {
+    b.addEventListener("click", function () { lang = b.getAttribute("data-l"); try { localStorage.setItem("lang", lang); } catch (e) {} apply(); });
+  });
+  window.__applyLang = apply;
+})();
+
+(function () {
+  var dlg = document.getElementById("q");
+  if (!dlg || typeof dlg.showModal !== "function") { window.__applyLang(); return; }
+  var btn = document.querySelector(".cta");
+  var steps = dlg.querySelectorAll(".step");
+  var TOTAL = 6, cur = 0;
+  var err = document.getElementById("qerr");
+  var back = document.getElementById("qback"), next = document.getElementById("qnext"), send = document.getElementById("qsend");
+  var fdate = document.getElementById("fdate"), pmin = document.getElementById("pmin"), pmax = document.getElementById("pmax");
+  var t = new Date(); t.setMinutes(t.getMinutes() - t.getTimezoneOffset());
+  fdate.min = t.toISOString().slice(0, 10);
+
+  function checked(name) {
+    return Array.prototype.map.call(dlg.querySelectorAll('.chips[data-name="' + name + '"] input:checked'), function (i) { return i.value; });
+  }
+  function price() {
+    var a = +pmin.value, b = +pmax.value;
+    document.getElementById("pval").textContent = "€" + a + " – €" + b;
+    var f1 = (a - 20) / 480, f2 = (b - 20) / 480, fill = document.getElementById("rfill");
+    fill.style.left = "calc(" + (f1 * 100) + "% + " + (14 - 28 * f1) + "px)";
+    fill.style.width = "calc((100% - 28px) * " + (f2 - f1) + ")";
+    pmin.style.zIndex = a > 300 ? 3 : 1;
+    pmax.style.zIndex = 2;
+  }
+  pmin.addEventListener("input", function () { haptic("tick"); if (+pmin.value > +pmax.value - 10) pmin.value = +pmax.value - 10; price(); });
+  pmax.addEventListener("input", function () { haptic("tick"); if (+pmax.value < +pmin.value + 10) pmax.value = +pmin.value + 10; price(); });
+  price();
+
+  function validate(i) {
+    var m = "";
+    if (i === 0 && !checked("like").length) m = T("e_like");
+    if (i === 1 && !checked("priv").length) m = T("e_one");
+    if (i === 2 && !checked("inform").length) m = T("e_one");
+    if (i === 3) {
+      if (!fdate.value) m = T("e_day");
+      else if (!checked("part").length && !document.getElementById("ftime").value) m = T("e_time");
+      else if (!checked("dur").length) m = T("e_dur");
+    }
+    if (i === 5 && !document.getElementById("fname").value.trim()) m = T("e_name");
+    err.textContent = m;
+    return !m;
+  }
+  function labels() {
+    document.getElementById("qc").textContent = cur < TOTAL ? T("cnt").replace("{n}", cur + 1).replace("{t}", TOTAL) : T("done");
+    next.textContent = cur === TOTAL - 1 ? T("finish") : T("next");
+    err.textContent = "";
+  }
+  function show(i) {
+    cur = i;
+    for (var k = 0; k < steps.length; k++) steps[k].classList.toggle("on", k === i);
+    document.getElementById("qbar").style.width = (Math.min(i + 1, TOTAL) / TOTAL * 100) + "%";
+    back.hidden = i === 0 || i > TOTAL;
+    next.hidden = i >= TOTAL;
+    document.getElementById("qfin").hidden = i <= TOTAL;
+    labels();
+    var h = steps[i].querySelector("h3"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+  }
+  function tl(list) { return list.map(T).join(", "); }
+  var MAIL = "tomekrelski@gmail.com";
+  var SHEET_URL = "https://script.google.com/macros/s/AKfycbwc9ZMzfFNngq5zxEMDx38xsTXptesdKLKzOxN2fJMc8jRg5IGs4XuzrOsfvQTGWHk/exec";
+  document.getElementById("qpriv").hidden = !SHEET_URL;
+  function sendData(via) {
+    if (!SHEET_URL) return;
+    var E = window.TE, part = checked("part")[0];
+    var data = {
+      via: via, lang: document.documentElement.lang,
+      name: document.getElementById("fname").value.trim(),
+      contact: document.getElementById("fcontact").value.trim(),
+      like: checked("like").map(E).join(", "),
+      priv: E(checked("priv")[0]), inform: E(checked("inform")[0]),
+      date: fdate.value, part: part ? E(part) : "", time: document.getElementById("ftime").value,
+      dur: E(checked("dur")[0]), min: pmin.value, max: pmax.value,
+      extra: document.getElementById("fextra").value.trim()
+    };
+    try {
+      fetch(SHEET_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data), keepalive: true });
+    } catch (e) {}
+  }
+  function msgLines() {
+    var d = new Date(fdate.value + "T12:00:00");
+    var day = isNaN(d) ? fdate.value : d.toLocaleDateString(LOCALE(), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+    var part = checked("part")[0];
+    var tm = document.getElementById("ftime").value;
+    var when = day + (part ? ", " + T(part) : "") + (tm ? ", " + T("m_around") + " " + tm : "");
+    var extra = document.getElementById("fextra").value.trim();
+    var lines = [
+      T("m_hi"), "",
+      T("m_name") + ": " + document.getElementById("fname").value.trim(),
+      T("m_like") + ": " + tl(checked("like")),
+      T("m_train") + ": " + T(checked("priv")[0]),
+      T("m_know") + ": " + T(checked("inform")[0]),
+      T("m_avail") + ": " + when,
+      T("m_dur") + ": " + T(checked("dur")[0]),
+      T("m_budget") + ": €" + pmin.value + " – €" + pmax.value
+    ];
+    var contact = document.getElementById("fcontact").value.trim();
+    if (contact) lines.splice(3, 0, T("m_contact") + ": " + contact);
+    if (extra) lines.push(T("m_extra") + ": " + extra);
+    return lines;
+  }
+  function waLink() { return "https://wa.me/34610017397?text=" + encodeURIComponent(msgLines().join("\n")); }
+  function mailLink() {
+    return "mailto:" + MAIL + "?subject=" + encodeURIComponent(T("m_subject") + " – " + document.getElementById("fname").value.trim()) +
+      "&body=" + encodeURIComponent(msgLines().join("\r\n"));
+  }
+
+  dlg.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".chips")) haptic("tick"); });
+  var alt = document.querySelector(".cta i img.alt"); if (alt) document.getElementById("qpanda").src = alt.src;
+  window.__qrefresh = labels;
+  btn.addEventListener("click", function (e) { e.preventDefault(); haptic("tap"); show(0); dlg.showModal(); });
+  document.getElementById("qclose").addEventListener("click", function () { dlg.close(); });
+  dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+  next.addEventListener("click", function () { if (validate(cur)) { haptic(cur === TOTAL - 1 ? "success" : "tap"); show(cur + 1); } else haptic("error"); });
+  back.addEventListener("click", function () { haptic("tick"); show(cur - 1); });
+  var sent = false, timer = null, coarse = window.matchMedia("(pointer: coarse)").matches;
+  function go(kind) {
+    if (sent) return;
+    sent = true; haptic("success");
+    sendData(kind === "wa" ? "WhatsApp" : "Email");
+    setTimeout(function () {
+      show(TOTAL + 1);
+      document.getElementById("qgo").textContent = T(kind === "wa" ? "go_wa" : "go_mail").replace("{mail}", MAIL);
+    }, 60);
+    if (kind === "mail") return;
+    var url = waLink();
+    timer = setTimeout(function () {
+      if (coarse) { window.location.href = url; return; }
+      var w = window.open(url, "_blank"); if (w) w.opener = null; else window.location.href = url;
+    }, 2000);
+  }
+  send.addEventListener("click", function () { go("wa"); });
+  document.getElementById("qmail").addEventListener("click", function () {
+    this.href = mailLink();
+    go("mail");
+  });
+  dlg.addEventListener("close", function () { clearTimeout(timer); sent = false; });
+  document.getElementById("qfin").addEventListener("click", function () { dlg.close(); });
+  dlg.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.tagName === "INPUT" && cur < TOTAL) { e.preventDefault(); next.click(); }
+  });
+  window.__applyLang();
+})();
