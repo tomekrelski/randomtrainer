@@ -12,15 +12,12 @@
   var SB_KEY = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";   /* publishable key: safe to be public */
   var LOG_URL = "";     /* paste your Apps Script web app URL here to log progress in a Google Sheet */
   document.documentElement.setAttribute("data-rtlog", LOG_URL ? "1" : "0");
-  var KEY = "rt_v1";
   var TR = (window.RT_DATA || []).slice();
   var POOL = TR.slice();
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cur = null, last = -1, act = -1, view = "roll", timer = null, msg = "";
-  var state = load();
+  var state = { list: [], name: "", contact: "", loaded: false, err: false };   /* progress lives in the account (Supabase) */
 
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && s.list) return s; } catch (e) {} return { list: [], name: "", contact: "" }; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function ymd(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
   function today() { return ymd(new Date()); }
@@ -126,7 +123,7 @@
 
   var VIEWS = ["roll", "card", "start", "prog", "my"];
   function show(v) {
-    view = v;
+    view = v; var er = $("rt-err"); if (er) er.textContent = "";
     VIEWS.forEach(function (n) { var x = $("rv-" + n); if (x) x.classList.toggle("on", n === v); });
     $("rttop").textContent = v === "card" ? "" : T(v === "prog" ? "rt_your" : v === "my" ? "rt_my" : "rt_title");
     dlg.scrollTop = 0;
@@ -251,6 +248,8 @@
   /* ---- my trainings ---- */
   function renderMy() {
     var box = $("rm-list"); if (!box) return; box.innerHTML = ""; var nfin = 0;
+    if (state.err) { box.appendChild(el("p", "desc", T("rt_dberr"))); return; }
+    if (!state.loaded) return;
     if (!state.list.length) box.appendChild(el("p", "desc", T("rt_empty")));
     state.list.forEach(function (e, k) {
       var t = byId(e.id); if (!t) return;
@@ -263,6 +262,33 @@
     });
     $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
   }
+
+  /* ---- progress in the account: enrollments + check_ins ---- */
+  function fail() { var er = $("rt-err"); if (er) er.textContent = T("rt_dberr"); try { haptic("error"); } catch (x) {} }
+  function sb() { return window.RT_SB; }
+  function uid() { return window.RT_USER ? window.RT_USER.id : null; }
+  function loadMine() {
+    var c = sb(), id = uid(); if (!c || !id) return Promise.resolve();
+    return Promise.all([
+      c.from("enrollments").select("id,training_id,start_date,total_days,created_at,check_ins(day)").eq("user_id", id).order("created_at", { ascending: true }),
+      c.from("profiles").select("display_name,contact").eq("id", id).maybeSingle()
+    ]).then(function (rs) {
+      var er = rs[0], pr = rs[1];
+      if (er.error) { state.err = true; return; }
+      state.err = false; state.loaded = true;
+      if (pr && pr.data) { state.name = pr.data.display_name || ""; state.contact = pr.data.contact || ""; }
+      state.list = (er.data || []).map(function (x) {
+        return { dbid: x.id, id: x.training_id, total: x.total_days, start: x.start_date, created: String(x.created_at).slice(0, 10), name: state.name, contact: state.contact,
+          done: (x.check_ins || []).map(function (k) { return k.day; }).sort() };
+      });
+      var n = $("rtnm"); if (n && !n.value) n.value = state.name;
+      var ct = $("rtct2"); if (ct && !ct.value) ct.value = state.contact;
+    }, function () { state.err = true; });
+  }
+  document.addEventListener("rt-auth", function () {
+    if (window.RT_USER) loadMine().then(function () { badge(); if ($("rm-list")) renderMy(); });
+    else { state.list = []; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
+  });
 
   /* ---- events ---- */
   function openDlg() { dlg.showModal(); dlg.setAttribute("tabindex", "-1"); try { dlg.focus({ preventScroll: true }); } catch (e) {} }
@@ -283,32 +309,57 @@
   on("rtib", "click", function () { var i = $("rtinfo"); var on = i.classList.toggle("on"); this.setAttribute("aria-expanded", on ? "true" : "false"); });
   on("rtaccept", "click", function () {
     haptic("tap");
-    if (window.RT_SB && !window.RT_USER && window.RT_LOGIN) {   /* login is needed to accept */
+    if (!window.RT_USER) {   /* login is needed to accept */
+      if (!(window.RT_SB && window.RT_LOGIN)) { fail(); return; }
       try { localStorage.setItem("rt_pending", JSON.stringify({ id: cur.id, t: Date.now() })); } catch (e) {}
       dlg.close(); window.RT_LOGIN(); return;
     }
     goStart();
   });
   on("rtback", "click", function () { show("card"); });
-  on("rtgo", "click", function () {
-    var tmr = dlg.querySelector('input[name="rtw"]:checked').value === "t";
-    state.name = $("rtnm").value.trim(); state.contact = $("rtct2").value.trim();
-    var e = { id: cur.id, total: 1, done: [], start: tmr ? addDays(today(), 1) : today(), name: state.name, contact: state.contact, created: today() };
-    state.list.push(e); act = state.list.length - 1; save(); badge(); log("accept", e);
+  function started(start, tmr) {
+    var k = -1; state.list.forEach(function (e, i) { if (e.id === cur.id && e.start === start) k = i; });
+    if (k < 0) { fail(); return; }
+    act = k; badge(); log("accept", state.list[k]);
     msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); haptic("success"); renderProg(); show("prog");
+  }
+  on("rtgo", "click", function () {
+    var c = sb(), id = uid(), b = this; if (!c || !id) { fail(); return; }
+    var tmr = dlg.querySelector('input[name="rtw"]:checked').value === "t", start = tmr ? addDays(today(), 1) : today();
+    var name = $("rtnm").value.trim(), contact = $("rtct2").value.trim();
+    b.disabled = true;
+    c.from("enrollments").insert({ user_id: id, training_id: cur.id, start_date: start, total_days: 1 }).select("id,created_at").single().then(function (r) {
+      if (r.error && r.error.code === "23505") return loadMine().then(function () { b.disabled = false; started(start, tmr); });   /* same training, same day: open the one that exists */
+      b.disabled = false;
+      if (r.error || !r.data) { fail(); return; }
+      state.name = name; state.contact = contact;
+      state.list.push({ dbid: r.data.id, id: cur.id, total: 1, done: [], start: start, created: today(), name: name, contact: contact });
+      var up = { contact: contact || null }; if (name) up.display_name = name;
+      c.from("profiles").update(up).eq("id", id).then(function () {}, function () {});
+      started(start, tmr);
+    }, function () { b.disabled = false; fail(); });
   });
   on("rpdone", "click", function () {
-    var e = state.list[act], td = today();
+    var e = state.list[act], td = today(), c = sb(), id = uid(), b = this;
     if (!e || fin(e) || td < e.start || e.done.indexOf(td) > -1) return;
-    e.done.push(td); save(); badge(); log("done", e); haptic("success");
-    var n = e.done.length;
-    msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
-    renderProg();
+    if (!c || !id) { fail(); return; }
+    b.disabled = true;
+    c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
+      if (r.error && r.error.code !== "23505") { fail(); renderProg(); return; }
+      e.done.push(td); badge(); log("done", e); haptic("success");
+      var n = e.done.length;
+      msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
+      renderProg();
+    }, function () { fail(); renderProg(); });
   });
   on("rp-opts", "change", function (ev) {
-    var v = ev.target.value, e = state.list[act]; if (!e) return;
+    var v = ev.target.value, e = state.list[act], c = sb(); if (!e) return;
     if (v === "n") { dlg.close(); return; }
-    e.total = +v; save(); log("extend", e); haptic("tap"); msg = ""; renderProg();
+    if (!c) { fail(); return; }
+    c.from("enrollments").update({ total_days: +v }).eq("id", e.dbid).then(function (r) {
+      if (r.error) { fail(); return; }
+      e.total = +v; log("extend", e); haptic("tap"); msg = ""; renderProg();
+    }, function () { fail(); });
   });
   on("rpt", "change", function () { var e = state.list[act]; if (e) links(e, byId(e.id)); });
   on("rp-ics", "click", function () { haptic("tap"); icsFile(); });

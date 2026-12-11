@@ -40,7 +40,7 @@
   };
   function t(k) { var l = document.documentElement.lang || "en"; return (D[l] && D[l][k]) || D.en[k]; }
 
-  var user = null, ready = false;
+  var user = null, ready = false, lastUid;
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
@@ -54,6 +54,8 @@
     if (ready) {   /* profile page: show the right part */
       var po = $("pf-out"), pi = $("pf-in"), pm = $("pf-mail");
       if (po) po.hidden = !!user; if (pi) pi.hidden = !user; if (pm) pm.textContent = user ? user.email : "";
+      var id = user ? user.id : null;
+      if (id !== lastUid) { lastUid = id; document.dispatchEvent(new Event("rt-auth")); }   /* random-training.js loads or clears the progress */
     }
   }
 
