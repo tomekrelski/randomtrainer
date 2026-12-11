@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Profile – Random Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Abril+Fatface&family=Permanent+Marker&family=Space+Mono:wght@700&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+<script>document.documentElement.className += " js";</script>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <a class="brand" href="index.html">Random Trainer</a>
+    <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
+    <button class="acc" id="lgopen" type="button">Log in</button>
+  </div>
+</header>
+<main class="pf">
+  <h1 class="pft" data-i18n="pf_title">Profile</h1>
+
+  <section id="pf-out" hidden>
+    <p class="pfs" data-i18n="pf_need">Log in to see your trainings.</p>
+    <p><button class="qn" id="pf-login" type="button" data-i18n="pf_login">Log in</button></p>
+  </section>
+
+  <section id="pf-in" hidden>
+    <div class="acct">
+      <div><span class="lbl" data-i18n="pf_acct">Account</span><b id="pf-mail"></b></div>
+      <button class="qn alt" id="pf-logout" type="button" data-i18n="pf_logout">Log out</button>
+    </div>
+    <h2 class="pfh" data-i18n="rt_my">My Random Trainings</h2>
+    <div class="stats"><div class="stat"><b id="rm-pts">0</b><span data-i18n="rt_st_pts">Panda points</span></div><div class="stat"><b id="rm-str">0</b><span data-i18n="rt_st_streak">Day streak</span></div><div class="stat"><b id="rm-fin">0</b><span data-i18n="rt_st_fin">Finished</span></div></div>
+    <div id="rm-list"></div>
+    <p class="pfa"><a class="qn" href="index.html#roll" data-i18n="rt_new">Roll a new training</a></p>
+    <p class="note" data-i18n="rt_saved">Saved on this device.</p>
+  </section>
+</main>
+
+<dialog id="rt" aria-labelledby="rp-title">
+  <div class="qin">
+    <div class="qtop"><span id="rttop" data-i18n="rt_your">Your progress</span><button class="qx" type="button" id="rtx" aria-label="Close">×</button></div>
+
+    <div class="step" id="rv-prog">
+      <p class="sub" style="margin-bottom:0" id="rp-for"></p>
+      <h3 id="rp-title"></h3>
+      <p class="big" id="rp-day"></p>
+      <div class="pcel" id="rp-cel" hidden><img class="pnd" alt=""><p id="rp-msg" aria-live="polite"></p></div>
+      <div class="days" id="rp-days"></div>
+      <div class="qnav" style="justify-content:flex-start"><button class="qn" type="button" id="rpdone"></button></div>
+      <div id="rp-ext" hidden style="margin-top:22px">
+        <h3 style="font-size:1.3rem" data-i18n="rt_keep">Well done! Keep going?</h3>
+        <div id="rp-opts"></div>
+      </div>
+      <p class="pts" id="rp-pts"></p>
+      <label class="fld"><span data-i18n="rt_remind">Reminder time</span><input type="time" id="rpt" value="08:00"></label>
+      <div class="acts"><a class="qn alt" id="rp-gcal" target="_blank" rel="noopener" href="#" data-i18n="rt_cal_g">Google Calendar</a><button class="qn alt" type="button" id="rp-ics" data-i18n="rt_cal_i">Apple / Outlook (.ics)</button><button class="qn alt" type="button" id="rp-share" data-i18n="rt_share">Share</button></div>
+      <p class="note" id="rp-sh" hidden></p>
+    </div>
+
+  </div>
+</dialog>
+
+<dialog id="lg" aria-labelledby="lg-h">
+  <div class="qin">
+    <div class="qtop"><span></span><button class="qx" type="button" id="lg-x" aria-label="Close">×</button></div>
+    <div class="step on">
+      <div id="lg-form">
+        <h3 id="lg-h">Log in</h3>
+        <p class="why" id="lg-why"></p>
+        <p class="sub" id="lg-sub"></p>
+        <label class="fld"><span id="lg-ml"></span><input type="email" id="lg-mail" autocomplete="email" inputmode="email"></label>
+        <label class="chk"><input type="checkbox" id="lg-18"><span id="lg-18t"></span></label>
+        <p class="note" id="lg-18n"></p>
+        <p class="err" id="lg-err" role="alert"></p>
+        <p class="note" id="lg-sent" aria-live="polite"></p>
+        <div class="qnav"><button class="qn" type="button" id="lg-send"></button></div>
+      </div>
+      <div id="lg-in" hidden>
+        <h3 id="lg-h2"></h3>
+        <p class="sub" id="lg-who"></p>
+        <div class="qnav"><button class="qn alt" type="button" id="lg-out"></button><a class="qn" id="lg-prof" href="profile.html"></a></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="trainings-data.js?v=1"></script>
+<script src="app.js?v=2"></script>
+<script src="random-training.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js?v=2"></script>
+</body>
+</html>

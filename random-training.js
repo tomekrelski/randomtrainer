@@ -2,12 +2,12 @@
 (function () {
   var dlg = document.getElementById("rt");
   var rollBtn = document.getElementById("rtroll");
-  var myBtn = document.getElementById("rtmy");
-  if (!dlg || !rollBtn || typeof dlg.showModal !== "function") {
+  if (!dlg || typeof dlg.showModal !== "function") {
     var s = document.querySelector(".free"); if (s) s.hidden = true;
     return;
   }
   var $ = function (i) { return document.getElementById(i); };
+  var on = function (i, ev, fn) { var e = $(i); if (e) e.addEventListener(ev, fn); };
   var SB_URL = "https://aomgjisxqfnhmuhvgcrf.supabase.co";
   var SB_KEY = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";   /* publishable key: safe to be public */
   var LOG_URL = "";     /* paste your Apps Script web app URL here to log progress in a Google Sheet */
@@ -35,7 +35,7 @@
     var d = today(); if (!set[d]) d = addDays(d, -1);
     var n = 0; while (set[d]) { n++; d = addDays(d, -1); } return n;
   }
-  function badge() { var b = $("rtbdg"); b.hidden = !state.list.length; b.textContent = pts() + " " + T("rt_pts"); }
+  function badge() { var b = $("rtbdg"); if (!b) return; b.hidden = !state.list.length; b.textContent = pts() + " " + T("rt_pts"); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   /* ---- Google Sheet as database ---- */
@@ -112,7 +112,7 @@
   function lswap(s, d) { setTimeout(function () { s.style.opacity = "0"; setTimeout(function () { lstyle(s); s.style.opacity = "1"; }, 220); }, d || 0); }
   var logoLetters = [];
   (function () {
-    var box = $("rtlogo");
+    var box = $("rtlogo"); if (!box) return;
     ["Random", "Trainer"].forEach(function (word) {
       var w = el("span", "word"); w.setAttribute("aria-hidden", "true");
       word.split("").forEach(function (ch) { var s = el("span", "", ch); lstyle(s); logoLetters.push(s); w.appendChild(s); });
@@ -127,7 +127,7 @@
   var VIEWS = ["roll", "card", "start", "prog", "my"];
   function show(v) {
     view = v;
-    VIEWS.forEach(function (n) { $("rv-" + n).classList.toggle("on", n === v); });
+    VIEWS.forEach(function (n) { var x = $("rv-" + n); if (x) x.classList.toggle("on", n === v); });
     $("rttop").textContent = v === "card" ? "" : T(v === "prog" ? "rt_your" : v === "my" ? "rt_my" : "rt_title");
     dlg.scrollTop = 0;
   }
@@ -250,7 +250,7 @@
 
   /* ---- my trainings ---- */
   function renderMy() {
-    var box = $("rm-list"); box.innerHTML = ""; var nfin = 0;
+    var box = $("rm-list"); if (!box) return; box.innerHTML = ""; var nfin = 0;
     if (!state.list.length) box.appendChild(el("p", "desc", T("rt_empty")));
     state.list.forEach(function (e, k) {
       var t = byId(e.id); if (!t) return;
@@ -266,27 +266,38 @@
 
   /* ---- events ---- */
   function openDlg() { dlg.showModal(); dlg.setAttribute("tabindex", "-1"); try { dlg.focus({ preventScroll: true }); } catch (e) {} }
-  rollBtn.addEventListener("click", function () { haptic("tap"); openDlg(); roll(); });
-  myBtn.addEventListener("click", function () { haptic("tap"); renderMy(); openDlg(); show("my"); });
-  $("rtagain").addEventListener("click", roll);
-  $("rmroll").addEventListener("click", roll);
-  $("rtx").addEventListener("click", function () { dlg.close(); });
+  function goStart() { $("rtnm").value = state.name || ""; $("rtct2").value = state.contact || ""; $("rtpriv").hidden = !LOG_URL; show("start"); }
+  /* after the email link: if a training was waiting for the login, open it on the start step */
+  window.RT_RESUME = function () {
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem("rt_pending")); localStorage.removeItem("rt_pending"); } catch (e) {}
+    if (!$("rv-start") || !p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return false;
+    cur = byId(p.id); renderCard(); goStart(); openDlg(); return true;
+  };
+  if (rollBtn) rollBtn.addEventListener("click", function () { haptic("tap"); openDlg(); roll(); });
+  on("rtagain", "click", roll);
+  on("rmroll", "click", roll);
+  on("rtx", "click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener("close", function () { clearTimeout(timer); });
-  $("rtib").addEventListener("click", function () { var i = $("rtinfo"); var on = i.classList.toggle("on"); this.setAttribute("aria-expanded", on ? "true" : "false"); });
-  $("rtaccept").addEventListener("click", function () {
-    haptic("tap"); $("rtnm").value = state.name || ""; $("rtct2").value = state.contact || "";
-    $("rtpriv").hidden = !LOG_URL; show("start");
+  dlg.addEventListener("close", function () { clearTimeout(timer); if ($("rm-list")) renderMy(); });
+  on("rtib", "click", function () { var i = $("rtinfo"); var on = i.classList.toggle("on"); this.setAttribute("aria-expanded", on ? "true" : "false"); });
+  on("rtaccept", "click", function () {
+    haptic("tap");
+    if (window.RT_SB && !window.RT_USER && window.RT_LOGIN) {   /* login is needed to accept */
+      try { localStorage.setItem("rt_pending", JSON.stringify({ id: cur.id, t: Date.now() })); } catch (e) {}
+      dlg.close(); window.RT_LOGIN(); return;
+    }
+    goStart();
   });
-  $("rtback").addEventListener("click", function () { show("card"); });
-  $("rtgo").addEventListener("click", function () {
+  on("rtback", "click", function () { show("card"); });
+  on("rtgo", "click", function () {
     var tmr = dlg.querySelector('input[name="rtw"]:checked').value === "t";
     state.name = $("rtnm").value.trim(); state.contact = $("rtct2").value.trim();
     var e = { id: cur.id, total: 1, done: [], start: tmr ? addDays(today(), 1) : today(), name: state.name, contact: state.contact, created: today() };
     state.list.push(e); act = state.list.length - 1; save(); badge(); log("accept", e);
     msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); haptic("success"); renderProg(); show("prog");
   });
-  $("rpdone").addEventListener("click", function () {
+  on("rpdone", "click", function () {
     var e = state.list[act], td = today();
     if (!e || fin(e) || td < e.start || e.done.indexOf(td) > -1) return;
     e.done.push(td); save(); badge(); log("done", e); haptic("success");
@@ -294,36 +305,37 @@
     msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
     renderProg();
   });
-  $("rp-opts").addEventListener("change", function (ev) {
+  on("rp-opts", "change", function (ev) {
     var v = ev.target.value, e = state.list[act]; if (!e) return;
     if (v === "n") { dlg.close(); return; }
     e.total = +v; save(); log("extend", e); haptic("tap"); msg = ""; renderProg();
   });
-  $("rpt").addEventListener("change", function () { var e = state.list[act]; if (e) links(e, byId(e.id)); });
-  $("rp-ics").addEventListener("click", function () { haptic("tap"); icsFile(); });
-  $("rp-share").addEventListener("click", function () { haptic("tap"); share(); });
-  $("rptomy").addEventListener("click", function () { msg = ""; renderMy(); show("my"); });
-  $("rm-list").addEventListener("click", function (ev) {
+  on("rpt", "change", function () { var e = state.list[act]; if (e) links(e, byId(e.id)); });
+  on("rp-ics", "click", function () { haptic("tap"); icsFile(); });
+  on("rp-share", "click", function () { haptic("tap"); share(); });
+  on("rptomy", "click", function () { msg = ""; if ($("rm-list")) dlg.close(); else location.href = "profile.html"; });
+  on("rm-list", "click", function (ev) {
     var b = ev.target.closest(".ch"); if (!b) return;
-    act = +b.getAttribute("data-k"); msg = ""; $("rp-sh").hidden = true; renderProg(); show("prog");
+    act = +b.getAttribute("data-k"); msg = ""; $("rp-sh").hidden = true; renderProg(); show("prog"); if (!dlg.open) openDlg();
   });
 
-  $("rc-tryb").addEventListener("click", function () {
+  on("rc-tryb", "click", function () {
     var o = this.getAttribute("aria-expanded") !== "true"; this.setAttribute("aria-expanded", o ? "true" : "false"); haptic("tap");
   });
-  $("rc-tipb").addEventListener("click", function () {
+  on("rc-tipb", "click", function () {
     var o = this.getAttribute("aria-expanded") !== "true"; this.setAttribute("aria-expanded", o ? "true" : "false");
     if (o) { var p = this.querySelector(".pnd"); p.classList.remove("hop"); void p.offsetWidth; p.classList.add("hop"); }
     haptic(o ? "success" : "tap");
   });
 
   /* panda guide: reuse the pictures already on the page */
-  var alt = document.querySelector(".cta i img.alt");
-  if (alt) Array.prototype.forEach.call(dlg.querySelectorAll(".pnd"), function (i) { i.src = alt.src; });
+  var alt = document.querySelector(".cta i img.alt"), pandaSrc = alt ? alt.src : "img/panda-pop.jpg";
+  Array.prototype.forEach.call(dlg.querySelectorAll(".pnd"), function (i) { i.src = pandaSrc; });
 
   function refresh() {
-    $("rtx").setAttribute("aria-label", T("close")); $("rtib").setAttribute("aria-label", T("rt_info"));
+    var xb = $("rtx"), ib = $("rtib"); if (xb) xb.setAttribute("aria-label", T("close")); if (ib) ib.setAttribute("aria-label", T("rt_info"));
     badge();
+    if ($("rm-list")) renderMy();
     if (!dlg.open) return;
     $("rttop").textContent = view === "card" ? "" : T(view === "prog" ? "rt_your" : view === "my" ? "rt_my" : "rt_title");
     if (view === "card" && cur) renderCard();
@@ -333,6 +345,7 @@
   var prev = window.__qrefresh;
   window.__qrefresh = function () { if (prev) prev(); refresh(); };
   refresh();
+  if (rollBtn && location.hash === "#roll") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} rollBtn.click(); }
 })();
 
 /* FAQ filter */
