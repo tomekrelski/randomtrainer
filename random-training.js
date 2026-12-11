@@ -286,19 +286,23 @@
     }, function () { state.err = true; });
   }
   document.addEventListener("rt-auth", function () {
-    if (window.RT_USER) loadMine().then(function () { badge(); if ($("rm-list")) renderMy(); });
+    if (window.RT_USER) loadMine().then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); } });
     else { state.list = []; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
   });
 
   /* ---- events ---- */
   function openDlg() { dlg.showModal(); dlg.setAttribute("tabindex", "-1"); try { dlg.focus({ preventScroll: true }); } catch (e) {} }
-  function goStart() { $("rtnm").value = state.name || ""; $("rtct2").value = state.contact || ""; $("rtpriv").hidden = !LOG_URL; show("start"); }
-  /* after the email link: if a training was waiting for the login, open it on the start step */
+  function goStart() {
+    $("rtnm").value = state.name || ""; $("rtct2").value = state.contact || ""; $("rtpriv").hidden = !LOG_URL;
+    var sn = $("rs-name"); if (sn && cur) sn.textContent = tx(cur)[0];
+    show("start");
+  }
+  /* after the email link: if a training was waiting for the login, continue on the profile page */
   window.RT_RESUME = function () {
     var p = null;
-    try { p = JSON.parse(localStorage.getItem("rt_pending")); localStorage.removeItem("rt_pending"); } catch (e) {}
-    if (!$("rv-start") || !p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return false;
-    cur = byId(p.id); renderCard(); goStart(); openDlg(); return true;
+    try { p = JSON.parse(localStorage.getItem("rt_pending")); } catch (e) {}
+    if (!p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return false;
+    location.href = "profile.html"; return true;
   };
   if (rollBtn) rollBtn.addEventListener("click", function () { haptic("tap"); openDlg(); roll(); });
   on("rtagain", "click", roll);
@@ -309,19 +313,25 @@
   on("rtib", "click", function () { var i = $("rtinfo"); var on = i.classList.toggle("on"); this.setAttribute("aria-expanded", on ? "true" : "false"); });
   on("rtaccept", "click", function () {
     haptic("tap");
-    if (!window.RT_USER) {   /* login is needed to accept */
+    try { localStorage.setItem("rt_pending", JSON.stringify({ id: cur.id, t: Date.now() })); } catch (e) {}
+    if (!window.RT_USER) {   /* login is needed to accept; the training waits */
       if (!(window.RT_SB && window.RT_LOGIN)) { fail(); return; }
-      try { localStorage.setItem("rt_pending", JSON.stringify({ id: cur.id, t: Date.now() })); } catch (e) {}
       dlg.close(); window.RT_LOGIN(); return;
     }
-    goStart();
+    location.href = "profile.html";   /* start step and progress happen in the profile */
   });
-  on("rtback", "click", function () { show("card"); });
+  on("rtback", "click", function () { if ($("rv-card")) show("card"); else dlg.close(); });
   function started(start, tmr) {
     var k = -1; state.list.forEach(function (e, i) { if (e.id === cur.id && e.start === start) k = i; });
     if (k < 0) { fail(); return; }
-    act = k; badge(); log("accept", state.list[k]);
-    msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); haptic("success"); renderProg(); show("prog");
+    act = k; badge(); log("accept", state.list[k]); haptic("success");
+    msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); $("rp-sh").hidden = true; renderProg(); show("prog");
+  }
+  /* profile page: a training is waiting (accepted on the main page): open the start step for it */
+  function openPending() {
+    var p = null; try { p = JSON.parse(localStorage.getItem("rt_pending")); localStorage.removeItem("rt_pending"); } catch (e) {}
+    if (!$("rv-start") || !p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return;
+    cur = byId(p.id); goStart(); openDlg();
   }
   on("rtgo", "click", function () {
     var c = sb(), id = uid(), b = this; if (!c || !id) { fail(); return; }
