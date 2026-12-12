@@ -392,3 +392,9 @@
   .brand .word span { margin: 0 .03em; transition: none; }
   #rpdel { color: var(--muted); }
   #pf-msg:empty, #pf-err:empty { display: none; }
+
+  /* Google login button */
+  #lg .or { text-align: center; color: var(--muted); font-size: .85rem; margin: 18px 0 0; }
+  #lg #lg-goog { width: 100%; margin-left: 0; }
+  #lg .qn[disabled] { opacity: .45; cursor: default; }
+  #lg .qn[disabled]:hover { background: var(--bg); color: var(--ink); }

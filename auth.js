@@ -18,7 +18,7 @@
       login: "Log in", profile: "Profile", why: "Log in to accept your training. We keep it for you.",
       sub: "We send you a link by email. No password needed.", ml: "Your email",
       a18: "I am 18 or older", a18n: "Accounts are for adults. Younger people can still roll random trainings as guests, but cannot accept them.",
-      send: "Send me a link", sent: "Check your email and tap the link. Look in spam too.",
+      send: "Send me a link", goog: "Continue with Google", or: "or", e_goog: "Could not start Google login. Please try again or use the email link.", sent: "Check your email and tap the link. Look in spam too.",
       e_mail: "Please enter a valid email.", e_18: "Please tick the box to continue.", e_send: "Could not send the link. Please try again in a minute.",
       home: "Home", hi: "You are logged in", logout: "Log out", close: "Close"
     },
@@ -26,7 +26,7 @@
       login: "Iniciar sesión", profile: "Perfil", why: "Inicia sesión para aceptar tu entrenamiento. Te lo guardamos.",
       sub: "Te enviamos un enlace por email. No hace falta contraseña.", ml: "Tu email",
       a18: "Tengo 18 años o más", a18n: "Las cuentas son para adultos. Los menores pueden seguir tirando entrenamientos aleatorios como invitados, pero no pueden aceptarlos.",
-      send: "Envíame un enlace", sent: "Revisa tu email y toca el enlace. Mira también en spam.",
+      send: "Envíame un enlace", goog: "Continuar con Google", or: "o", e_goog: "No se pudo iniciar con Google. Inténtalo de nuevo o usa el enlace por email.", sent: "Revisa tu email y toca el enlace. Mira también en spam.",
       e_mail: "Escribe un email válido.", e_18: "Marca la casilla para continuar.", e_send: "No se pudo enviar el enlace. Inténtalo de nuevo en un minuto.",
       home: "Inicio", hi: "Has iniciado sesión", logout: "Cerrar sesión", close: "Cerrar"
     },
@@ -34,7 +34,7 @@
       login: "Zaloguj się", profile: "Profil", why: "Zaloguj się, aby przyjąć trening. Zachowamy go dla Ciebie.",
       sub: "Wyślemy Ci link e-mailem. Hasło nie jest potrzebne.", ml: "Twój e-mail",
       a18: "Mam 18 lat lub więcej", a18n: "Konta są dla dorosłych. Młodsze osoby nadal mogą losować treningi jako goście, ale nie mogą ich przyjmować.",
-      send: "Wyślij mi link", sent: "Sprawdź e-mail i kliknij w link. Zajrzyj też do spamu.",
+      send: "Wyślij mi link", goog: "Kontynuuj z Google", or: "lub", e_goog: "Nie udało się zalogować przez Google. Spróbuj ponownie lub użyj linku z e-maila.", sent: "Sprawdź e-mail i kliknij w link. Zajrzyj też do spamu.",
       e_mail: "Wpisz poprawny adres e-mail.", e_18: "Zaznacz pole, aby kontynuować.", e_send: "Nie udało się wysłać linku. Spróbuj za minutę.",
       home: "Strona główna", hi: "Jesteś zalogowany(-a)", logout: "Wyloguj się", close: "Zamknij"
     }
@@ -45,7 +45,7 @@
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
-    set("lg-send", "send"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
+    set("lg-send", "send"); set("lg-goog", "goog"); set("lg-or", "or"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
     $("lg-x").setAttribute("aria-label", t("close"));
     set("lgopen", pfPage ? "home" : user ? "profile" : "login");   /* on the profile page the button goes home */
     $("lgopen").style.visibility = (ready || pfPage) ? "visible" : "hidden";   /* no flash of "Log in" for people who are logged in */
@@ -93,6 +93,19 @@
         if (r.error) { console.warn("Random Trainer login:", r.error.message); err.textContent = t("e_send"); }
         else $("lg-sent").textContent = t("sent");
       }, function () { b.disabled = false; err.textContent = t("e_send"); });
+  });
+
+  /* Google: only active when the 18+ box is ticked */
+  var gb = $("lg-goog"), c18 = $("lg-18");
+  function gsync() { gb.disabled = !c18.checked; }
+  c18.addEventListener("change", gsync); gsync();
+  gb.addEventListener("click", function () {
+    if (!c18.checked) return;
+    $("lg-err").textContent = ""; $("lg-sent").textContent = "";
+    gb.disabled = true;
+    sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } })
+      .then(function (r) { if (r.error) { console.warn("Random Trainer Google login:", r.error.message); $("lg-err").textContent = t("e_goog"); gsync(); } },
+            function () { $("lg-err").textContent = t("e_goog"); gsync(); });
   });
 
   $("lg-out").addEventListener("click", function () { sb.auth.signOut().then(function () { dlg.close(); }); });
