@@ -53,7 +53,7 @@
       setInterval(function () {
         if (document.hidden || !el.offsetParent) return;
         swap(letters[c % letters.length]); c++;
-      }, 170);
+      }, 650);
     }
     if (!calm && !mode) {
       setInterval(function () {
