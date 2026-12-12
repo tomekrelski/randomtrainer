@@ -42,6 +42,17 @@
   function t(k) { var l = document.documentElement.lang || "en"; return (D[l] && D[l][k]) || D.en[k]; }
 
   var user = null, ready = false, lastUid;
+  function markAdult(u) {   /* after a Google login: save the 18+ tick in the profile */
+    var f = ""; try { f = localStorage.getItem("rt_adult"); } catch (x) {}
+    if (!u || f !== "1") return;
+    setTimeout(function () {
+      sb.from("profiles").update({ adult_confirmed: true }).eq("id", u.id).select("id")
+        .then(function (r) {
+          if (r.error) { console.warn("Random Trainer adult flag:", r.error.message); return; }
+          if (r.data && r.data.length) { try { localStorage.removeItem("rt_adult"); } catch (x) {} }
+        }, function () {});
+    }, 0);
+  }
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
@@ -63,6 +74,7 @@
   function openLogin(why) {
     var rt = $("rt"); if (rt && rt.open) rt.close();
     need(false); $("lg-err").textContent = ""; $("lg-sent").textContent = "";
+    try { localStorage.removeItem("rt_adult"); } catch (x) {}
     $("lg-why").textContent = why && !user ? t("why") : "";
     if (!dlg.open) dlg.showModal();
     dlg.setAttribute("tabindex", "-1"); try { dlg.focus({ preventScroll: true }); } catch (e) {}
@@ -102,6 +114,7 @@
   gb.addEventListener("click", function () {
     $("lg-err").textContent = ""; $("lg-sent").textContent = "";
     if (!c18.checked) { need(true); c18.focus(); return; }
+    try { localStorage.setItem("rt_adult", "1"); } catch (x) {}   /* Google sends no 18+ answer: we save it after login */
     gb.disabled = true;
     sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } })
       .then(function (r) { if (r.error) { console.warn("Random Trainer Google login:", r.error.message); $("lg-err").textContent = t("e_goog"); gb.disabled = false; } },
@@ -111,9 +124,10 @@
   $("lg-out").addEventListener("click", function () { sb.auth.signOut().then(function () { dlg.close(); }); });
 
   sb.auth.getSession().then(function (r) { user = r.data && r.data.session ? r.data.session.user : null; }, function () {})
-    .then(function () { ready = true; paint(); });
+    .then(function () { ready = true; paint(); markAdult(user); });
   sb.auth.onAuthStateChange(function (ev, s) {
     user = s ? s.user : null; ready = true; paint();
+    if (ev === "SIGNED_IN") markAdult(user);
     if (ev === "SIGNED_IN" && fromLink) {
       fromLink = false;
       if ($("pf-in")) return;                                   /* profile page: nothing to open */
