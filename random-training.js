@@ -259,6 +259,7 @@
       var h = el("span", "chh"); h.appendChild(el("b", "", a[0])); h.appendChild(el("em", "", T(f ? "rt_finished" : "rt_active"))); b.appendChild(h);
       b.appendChild(el("span", "chs", T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d) + " · " + dayLabel(e)));
       if (e.total > 0 && e.total <= 31) { var m = el("span", "mdots"); for (var i = 0; i < e.total; i++) m.appendChild(el("i", i < e.done.length ? "done" : "")); b.appendChild(m); }
+      b.appendChild(el("span", "chgo", T("rt_open")));   /* visible button: the whole row opens the progress */
       box.appendChild(b);
     });
     $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;

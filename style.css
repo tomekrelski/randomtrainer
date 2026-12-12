@@ -398,3 +398,23 @@
   #lg #lg-goog { width: 100%; margin-left: 0; }
   #lg .qn[disabled] { opacity: .45; cursor: default; }
   #lg .qn[disabled]:hover { background: var(--bg); color: var(--ink); }
+
+  /* ---- login window v6: 18+ box first, Google, "or", email ---- */
+  #lg .chk { border: 2px solid var(--ink); border-radius: 14px; padding: 14px 16px; margin-top: 18px; align-items: center; }
+  #lg .chk input { margin: 0; }
+  #lg .chk.need { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #lg #lg-18n { margin: 8px 2px 18px; }
+  #lg #lg-18n.need { color: var(--ink); font-weight: 600; }
+  #lg .qnav { margin-top: 0; }
+  #lg #lg-goog, #lg #lg-send { width: 100%; margin-left: 0; }
+  #lg .or { display: flex; align-items: center; gap: 12px; margin: 22px 0 4px; }
+  #lg .or::before, #lg .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  #lg .sub { margin: 14px 0 0; font-size: .9rem; }
+  #lg .fld { margin-top: 8px; }
+  #lg .err { margin: 10px 0 12px; min-height: 0; }
+  #lg .err:empty { display: none; }
+  #lg #lg-sent:empty { display: none; }
+
+  /* ---- profile: visible "Open progress" button on each training ---- */
+  .pf .chgo { display: block; margin-top: 12px; background: var(--ink); color: var(--bg); border: 2px solid var(--ink); border-radius: 999px; padding: 10px 18px; text-align: center; font-weight: 600; font-size: .95rem; }
+  .pf .ch:hover .chgo { background: var(--bg); color: var(--ink); }

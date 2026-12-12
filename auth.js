@@ -62,7 +62,7 @@
 
   function openLogin(why) {
     var rt = $("rt"); if (rt && rt.open) rt.close();
-    $("lg-err").textContent = ""; $("lg-sent").textContent = "";
+    need(false); $("lg-err").textContent = ""; $("lg-sent").textContent = "";
     $("lg-why").textContent = why && !user ? t("why") : "";
     if (!dlg.open) dlg.showModal();
     dlg.setAttribute("tabindex", "-1"); try { dlg.focus({ preventScroll: true }); } catch (e) {}
@@ -85,7 +85,7 @@
     var em = $("lg-mail").value.trim(), err = $("lg-err"), b = this;
     err.textContent = ""; $("lg-sent").textContent = "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = t("e_mail"); return; }
-    if (!$("lg-18").checked) { err.textContent = t("e_18"); return; }
+    if (!$("lg-18").checked) { need(true); err.textContent = t("e_18"); return; }
     b.disabled = true;
     sb.auth.signInWithOtp({ email: em, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname, data: { adult_confirmed: true } } })
       .then(function (r) {
@@ -95,17 +95,17 @@
       }, function () { b.disabled = false; err.textContent = t("e_send"); });
   });
 
-  /* Google: only active when the 18+ box is ticked */
+  /* Google: the button always looks active; without the 18+ tick it highlights the box instead */
   var gb = $("lg-goog"), c18 = $("lg-18");
-  function gsync() { gb.disabled = !c18.checked; }
-  c18.addEventListener("change", gsync); gsync();
+  function need(on) { $("lg-chk").classList.toggle("need", on); $("lg-18n").classList.toggle("need", on); }
+  c18.addEventListener("change", function () { need(false); if ($("lg-err").textContent === t("e_18")) $("lg-err").textContent = ""; });
   gb.addEventListener("click", function () {
-    if (!c18.checked) return;
     $("lg-err").textContent = ""; $("lg-sent").textContent = "";
+    if (!c18.checked) { need(true); c18.focus(); return; }
     gb.disabled = true;
     sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } })
-      .then(function (r) { if (r.error) { console.warn("Random Trainer Google login:", r.error.message); $("lg-err").textContent = t("e_goog"); gsync(); } },
-            function () { $("lg-err").textContent = t("e_goog"); gsync(); });
+      .then(function (r) { if (r.error) { console.warn("Random Trainer Google login:", r.error.message); $("lg-err").textContent = t("e_goog"); gb.disabled = false; } },
+            function () { $("lg-err").textContent = t("e_goog"); gb.disabled = false; });
   });
 
   $("lg-out").addEventListener("click", function () { sb.auth.signOut().then(function () { dlg.close(); }); });
