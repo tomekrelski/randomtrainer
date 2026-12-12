@@ -56,6 +56,25 @@
         }, function () {});
     }, 0);
   }
+  /* Admin link: only shown to admins (same is_admin() check as admin.html) */
+  var isAdm = false, admUid = null;
+  function showAdmin(on) {
+    var a = $("adminlink"), pb = $("pf-admin");
+    if (on && !a) {
+      var b = $("lgopen"), w = document.createElement("span");
+      w.style.cssText = "display:flex;gap:16px;align-items:center;justify-self:end";
+      a = document.createElement("a"); a.id = "adminlink"; a.className = "acc"; a.href = "admin.html"; a.textContent = "Admin";
+      b.parentNode.insertBefore(w, b); w.appendChild(a); w.appendChild(b);
+    }
+    if (a) a.style.display = on ? "" : "none";
+    if (pb) pb.style.display = on ? "" : "none";
+  }
+  function checkAdmin() {
+    if (!user) { showAdmin(false); return; }
+    if (user.id === admUid) { showAdmin(isAdm); return; }
+    admUid = user.id;
+    sb.rpc("is_admin").then(function (r) { isAdm = !r.error && r.data === true; showAdmin(isAdm); }, function () {});
+  }
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
@@ -66,6 +85,7 @@
     $("lg-form").hidden = !!user; $("lg-in").hidden = !user;
     $("lg-who").textContent = user ? user.email : "";
     window.RT_USER = user;
+    setTimeout(checkAdmin, 0);
     if (ready) {   /* profile page: show the right part */
       var po = $("pf-out"), pi = $("pf-in"), pm = $("pf-mail");
       if (po) po.hidden = !!user; if (pi) pi.hidden = !user; if (pm) pm.textContent = user ? user.email : "";
