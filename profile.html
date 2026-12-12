@@ -6,13 +6,13 @@
 <title>Profile – Random Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Abril+Fatface&family=Permanent+Marker&family=Space+Mono:wght@700&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
 <header class="top">
   <div class="topin">
-    <a class="brand" href="index.html">Random Trainer</a>
+    <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
     <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
     <button class="acc" id="lgopen" type="button">Log in</button>
   </div>
@@ -32,6 +32,8 @@
     </div>
     <h2 class="pfh" data-i18n="rt_my">My Random Trainings</h2>
     <div class="stats"><div class="stat"><b id="rm-pts">0</b><span data-i18n="rt_st_pts">Panda points</span></div><div class="stat"><b id="rm-str">0</b><span data-i18n="rt_st_streak">Day streak</span></div><div class="stat"><b id="rm-fin">0</b><span data-i18n="rt_st_fin">Finished</span></div></div>
+    <p class="note" id="pf-msg" aria-live="polite"></p>
+    <p class="err" id="pf-err" role="alert"></p>
     <div id="rm-list"></div>
     <p class="pfa"><a class="qn" href="index.html#roll" data-i18n="rt_new">Roll a new training</a></p>
     <p class="note" data-i18n="rt_saved">Saved on this device.</p>
@@ -41,19 +43,6 @@
 <dialog id="rt" aria-labelledby="rp-title">
   <div class="qin">
     <div class="qtop"><span id="rttop" data-i18n="rt_your">Your progress</span><button class="qx" type="button" id="rtx" aria-label="Close">×</button></div>
-
-    <div class="step" id="rv-start">
-      <div class="pbox"><img class="pnd" alt=""><h3 data-i18n="rt_start_h">Great, let’s start</h3></div>
-      <p class="big" id="rs-name"></p>
-      <p class="sub" data-i18n="rt_start_sub">Your progress is saved in your account. If you leave a contact, I can send you feedback.</p>
-      <p class="sub" style="margin-bottom:10px" data-i18n="rt_when">When will you do it?</p>
-      <div class="chips"><label><input type="radio" name="rtw" value="n" checked><span data-i18n="rt_today">Today</span></label><label><input type="radio" name="rtw" value="t"><span data-i18n="rt_tomorrow">Tomorrow</span></label></div>
-      <p class="note" data-i18n="rt_why">Most trainings are easy enough to do today. Why wait?</p>
-      <label class="fld"><span data-i18n="lbl_name">Your name</span><input type="text" id="rtnm" autocomplete="given-name"></label>
-      <label class="fld"><span data-i18n="lbl_contact">WhatsApp number or email (optional)</span><input type="text" id="rtct2" autocomplete="off"></label>
-      <p class="note" id="rtpriv" data-i18n="rt_priv" hidden></p>
-      <div class="qnav" style="margin-top:18px"><button class="qn" type="button" id="rtgo" data-i18n="rt_go">Start</button></div>
-    </div>
 
     <div class="step" id="rv-prog">
       <p class="sub" style="margin-bottom:0" id="rp-for"></p>
@@ -70,6 +59,7 @@
       <label class="fld"><span data-i18n="rt_remind">Reminder time</span><input type="time" id="rpt" value="08:00"></label>
       <div class="acts"><a class="qn alt" id="rp-gcal" target="_blank" rel="noopener" href="#" data-i18n="rt_cal_g">Google Calendar</a><button class="qn alt" type="button" id="rp-ics" data-i18n="rt_cal_i">Apple / Outlook (.ics)</button><button class="qn alt" type="button" id="rp-share" data-i18n="rt_share">Share</button></div>
       <p class="note" id="rp-sh" hidden></p>
+      <div class="qnav" style="justify-content:flex-start;margin-top:22px"><button class="qb" type="button" id="rpdel" data-i18n="rt_del">Delete this training</button></div>
     </div>
 
     <p class="err" id="rt-err" role="alert"></p>
@@ -101,9 +91,9 @@
 </dialog>
 
 <script src="trainings-data.js?v=1"></script>
-<script src="app.js?v=4"></script>
-<script src="random-training.js?v=7"></script>
+<script src="app.js?v=5"></script>
+<script src="random-training.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="auth.js?v=3"></script>
+<script src="auth.js?v=4"></script>
 </body>
 </html>

@@ -385,3 +385,10 @@
   .pf .qn[hidden], .pf [hidden] { display: none !important; }
   .pfa { text-align: center; margin: 18px 0 0; }
   .pf .ch:hover { background: #f2f2f2; }
+
+  /* ---- navbar brand: mixed-font letters, no animation, click = home ---- */
+  .brand { --u: 1.25rem; display: flex; align-items: center; gap: .4em; line-height: 1; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+  .brand .word { display: inline-block; height: auto; line-height: 1; }
+  .brand .word span { margin: 0 .03em; transition: none; }
+  #rpdel { color: var(--muted); }
+  #pf-msg:empty, #pf-err:empty { display: none; }

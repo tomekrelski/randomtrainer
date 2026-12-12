@@ -252,8 +252,8 @@
     if (state.err) { box.appendChild(el("p", "desc", T("rt_dberr"))); return; }
     if (!state.loaded) return;
     if (!state.list.length) box.appendChild(el("p", "desc", T("rt_empty")));
-    state.list.forEach(function (e, k) {
-      var t = byId(e.id); if (!t) return;
+    state.list.map(function (e, k) { return k; }).reverse().forEach(function (k) {   /* newest on top */
+      var e = state.list[k], t = byId(e.id); if (!t) return;
       var f = fin(e), a = tx(t); if (f) nfin++;
       var b = el("button", "ch"); b.type = "button"; b.setAttribute("data-k", k);
       var h = el("span", "chh"); h.appendChild(el("b", "", a[0])); h.appendChild(el("em", "", T(f ? "rt_finished" : "rt_active"))); b.appendChild(h);
@@ -265,7 +265,7 @@
   }
 
   /* ---- progress in the account: enrollments + check_ins ---- */
-  function fail() { var er = $("rt-err"); if (er) er.textContent = T("rt_dberr"); try { haptic("error"); } catch (x) {} }
+  function fail() { ["rt-err", "pf-err"].forEach(function (i) { var er = $(i); if (er) er.textContent = T("rt_dberr"); }); try { haptic("error"); } catch (x) {} }
   function sb() { return window.RT_SB; }
   function uid() { return window.RT_USER ? window.RT_USER.id : null; }
   function loadMine() {
@@ -332,14 +332,25 @@
     act = k; badge(); log("accept", state.list[k]); haptic("success");
     msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); $("rp-sh").hidden = true; renderProg(); show("prog");
   }
-  /* profile page: a training is waiting (accepted on the main page): open the start step for it */
+  /* profile page: a training was accepted on the main page. It is added straight away (starts today, 1 day), no questions */
   function openPending() {
     var p = null; try { p = JSON.parse(localStorage.getItem("rt_pending")); } catch (e) {}
-    if (!$("rv-start") || !p || !p.id) return;
+    if (!$("rm-list") || !p || !p.id) return;
     if (Date.now() - p.t > 3600000) { try { localStorage.removeItem("rt_pending"); } catch (e) {} return; }
     if (!byId(p.id)) { console.warn("Random Trainer: waiting training not found", p.id); return; }
-    try { localStorage.removeItem("rt_pending"); } catch (e) {}
-    cur = byId(p.id); goStart(); openDlg();
+    var c = sb(), id = uid(); if (!c || !id) return;
+    try { localStorage.removeItem("rt_pending"); } catch (e) {}   /* removed first, so it can never be added twice */
+    var pe = $("pf-err"); if (pe) pe.textContent = "";
+    var start = today(), have = false;
+    state.list.forEach(function (e) { if (e.id === p.id && e.start === start) have = true; });
+    if (have) return;   /* already in the list */
+    function added() { renderMy(); badge(); var m = $("pf-msg"); if (m) m.textContent = T("rt_added"); haptic("success"); }
+    c.from("enrollments").insert({ user_id: id, training_id: p.id, start_date: start, total_days: 1 }).select("id,created_at").single().then(function (r) {
+      if (r.error && r.error.code === "23505") return loadMine().then(added);
+      if (r.error || !r.data) { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); return; }
+      var e = { dbid: r.data.id, id: p.id, total: 1, done: [], start: start, created: today(), name: state.name, contact: state.contact };
+      state.list.push(e); log("accept", e); added();
+    }, function () { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); });
   }
   on("rtgo", "click", function () {
     var c = sb(), id = uid(), b = this; if (!c || !id) { fail(); return; }
@@ -378,6 +389,20 @@
       if (r.error) { fail(); return; }
       e.total = +v; log("extend", e); haptic("tap"); msg = ""; renderProg();
     }, function () { fail(); });
+  });
+  on("rpdel", "click", function () {
+    var e = state.list[act], c = sb(), id = uid(), b = this; if (!e || !c || !id) return;
+    if (!window.confirm(T("rt_del_q"))) return;
+    b.disabled = true;
+    c.from("check_ins").delete().eq("enrollment_id", e.dbid).then(function () {
+      return c.from("enrollments").delete().eq("id", e.dbid).select("id");
+    }).then(function (r) {
+      b.disabled = false;
+      if (r.error || !r.data || !r.data.length) { fail(); return; }
+      state.list.splice(act, 1); act = -1; badge(); haptic("success");
+      var m = $("pf-msg"); if (m) m.textContent = "";
+      dlg.close();   /* closing redraws the list */
+    }, function () { b.disabled = false; fail(); });
   });
   on("rpt", "change", function () { var e = state.list[act]; if (e) links(e, byId(e.id)); });
   on("rp-ics", "click", function () { haptic("tap"); icsFile(); });

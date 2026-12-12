@@ -5,6 +5,7 @@
   var $ = function (i) { return document.getElementById(i); };
   var fromLink = /access_token=/.test(location.hash);   /* true when the person just came back from the email link */
   var dlg = $("lg");
+  var pfPage = !!($("pf-in") || $("pf-out"));   /* true on profile.html */
 
   function hideLogin() { var b = $("lgopen"); if (b) b.hidden = true; }
   if (!dlg || typeof dlg.showModal !== "function" || !window.supabase) { hideLogin(); console.warn("Random Trainer: login not available"); return; }
@@ -19,7 +20,7 @@
       a18: "I am 18 or older", a18n: "Accounts are for adults. Younger people can still roll random trainings as guests, but cannot accept them.",
       send: "Send me a link", sent: "Check your email and tap the link. Look in spam too.",
       e_mail: "Please enter a valid email.", e_18: "Please tick the box to continue.", e_send: "Could not send the link. Please try again in a minute.",
-      hi: "You are logged in", logout: "Log out", close: "Close"
+      home: "Home", hi: "You are logged in", logout: "Log out", close: "Close"
     },
     es: {
       login: "Iniciar sesión", profile: "Perfil", why: "Inicia sesión para aceptar tu entrenamiento. Te lo guardamos.",
@@ -27,7 +28,7 @@
       a18: "Tengo 18 años o más", a18n: "Las cuentas son para adultos. Los menores pueden seguir tirando entrenamientos aleatorios como invitados, pero no pueden aceptarlos.",
       send: "Envíame un enlace", sent: "Revisa tu email y toca el enlace. Mira también en spam.",
       e_mail: "Escribe un email válido.", e_18: "Marca la casilla para continuar.", e_send: "No se pudo enviar el enlace. Inténtalo de nuevo en un minuto.",
-      hi: "Has iniciado sesión", logout: "Cerrar sesión", close: "Cerrar"
+      home: "Inicio", hi: "Has iniciado sesión", logout: "Cerrar sesión", close: "Cerrar"
     },
     pl: {
       login: "Zaloguj się", profile: "Profil", why: "Zaloguj się, aby przyjąć trening. Zachowamy go dla Ciebie.",
@@ -35,7 +36,7 @@
       a18: "Mam 18 lat lub więcej", a18n: "Konta są dla dorosłych. Młodsze osoby nadal mogą losować treningi jako goście, ale nie mogą ich przyjmować.",
       send: "Wyślij mi link", sent: "Sprawdź e-mail i kliknij w link. Zajrzyj też do spamu.",
       e_mail: "Wpisz poprawny adres e-mail.", e_18: "Zaznacz pole, aby kontynuować.", e_send: "Nie udało się wysłać linku. Spróbuj za minutę.",
-      hi: "Jesteś zalogowany(-a)", logout: "Wyloguj się", close: "Zamknij"
+      home: "Strona główna", hi: "Jesteś zalogowany(-a)", logout: "Wyloguj się", close: "Zamknij"
     }
   };
   function t(k) { var l = document.documentElement.lang || "en"; return (D[l] && D[l][k]) || D.en[k]; }
@@ -46,8 +47,8 @@
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
     set("lg-send", "send"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
     $("lg-x").setAttribute("aria-label", t("close"));
-    set("lgopen", user ? "profile" : "login");
-    $("lgopen").style.visibility = ready ? "visible" : "hidden";   /* no flash of "Log in" for people who are logged in */
+    set("lgopen", pfPage ? "home" : user ? "profile" : "login");   /* on the profile page the button goes home */
+    $("lgopen").style.visibility = (ready || pfPage) ? "visible" : "hidden";   /* no flash of "Log in" for people who are logged in */
     $("lg-form").hidden = !!user; $("lg-in").hidden = !user;
     $("lg-who").textContent = user ? user.email : "";
     window.RT_USER = user;
@@ -70,6 +71,7 @@
 
   $("lgopen").addEventListener("click", function () {
     try { if (window.haptic) window.haptic("tap"); } catch (x) {}
+    if (pfPage) { location.href = "index.html"; return; }
     if (user) { location.href = "profile.html"; return; }
     try { localStorage.removeItem("rt_pending"); } catch (x) {}   /* a plain login has no waiting training */
     openLogin(false);
