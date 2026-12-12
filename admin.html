@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin – Random Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=7">
+<style>
+  .ad { max-width: 920px; }
+  .ad h1 { --u: 1rem; font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 600; text-align: left; cursor: default; user-select: auto; margin: 0 0 6px; line-height: 1.15; }
+  .ad .who { color: var(--muted); font-size: .9rem; margin: 0 0 22px; }
+  .ad .bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; align-items: center; }
+  .ad .bar input, .ad .bar select { font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; background: var(--bg); color: var(--ink); min-width: 0; }
+  .ad .bar input { flex: 1 1 180px; }
+  .ad .sm { padding: 8px 16px; font-size: .9rem; }
+  .ad .row { border: 2px solid var(--ink); border-radius: 18px; padding: 12px 16px; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
+  .ad .row.off { opacity: .55; }
+  .ad .row .t { flex: 1 1 260px; min-width: 0; }
+  .ad .row .t b { display: block; }
+  .ad .row .t span { display: block; font-size: .82rem; color: var(--muted); }
+  .ad .row .b { display: flex; flex-wrap: wrap; gap: 8px; }
+  dialog#ed { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
+  dialog#ed::backdrop { background: rgba(0,0,0,.5); }
+  dialog#ed .in { padding: 20px 20px 24px; }
+  dialog#ed h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  .ad .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .ad .fld select { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
+  .ad .fld input[type="checkbox"] { display: inline-block; width: auto; height: 1.1em; margin: 0 8px 0 0; vertical-align: middle; }
+  .ad .fld.cb span { display: inline; color: var(--ink); }
+  .ad .sec { margin: 26px 0 0; font-size: 1rem; font-weight: 600; }
+  @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
+    <span></span>
+    <a class="acc" href="index.html">Home</a>
+  </div>
+</header>
+
+<main class="ad">
+  <h1>Admin</h1>
+
+  <section id="ad-load"><p class="who">Checking access…</p></section>
+
+  <section id="ad-out" hidden>
+    <p class="who" id="ad-msg"></p>
+    <p><a class="qn" href="index.html">Go to the main page</a></p>
+  </section>
+
+  <section id="ad-in" hidden>
+    <p class="who">Logged in as <b id="ad-mail"></b></p>
+    <h2 style="font-size:1.3rem;margin:0 0 12px">Random trainings <span id="ad-count" style="color:var(--muted);font-weight:400"></span></h2>
+    <div class="bar">
+      <input type="text" id="ad-q" placeholder="Search by title, category or number" autocomplete="off">
+      <select id="ad-st" aria-label="Show"><option value="all">All</option><option value="on">Active</option><option value="off">Hidden</option></select>
+      <button class="qn sm" type="button" id="ad-new">Add training</button>
+    </div>
+    <p class="err" id="ad-err" role="alert"></p>
+    <div id="ad-list"></div>
+    <p class="note">Hidden trainings are not rolled on the site. Delete only if nobody uses it, otherwise hide it.</p>
+  </section>
+</main>
+
+<dialog id="ed" aria-labelledby="ed-h">
+  <div class="in">
+    <h2 id="ed-h">Training</h2>
+    <p class="note" style="margin-top:0">English text first. When you add a new training, Spanish and Polish get a copy of the English until you translate them later.</p>
+    <div class="two">
+      <label class="fld"><span>Category</span><select id="f-cat"></select></label>
+      <label class="fld"><span>Level</span><select id="f-lvl"></select></label>
+      <label class="fld"><span>Hazard</span><select id="f-hz"></select></label>
+      <label class="fld"><span>Extend options (days, or "life")</span><input type="text" id="f-ext" placeholder="3;7;30;life"></label>
+    </div>
+    <label class="fld"><span>Video link (https://…, optional)</span><input type="text" id="f-vid" placeholder="https://"></label>
+    <label class="fld cb"><input type="checkbox" id="f-act"><span>Active (shown on the site)</span></label>
+    <p class="sec">English texts</p>
+    <div id="f-en"></div>
+    <p class="err" id="ed-err" role="alert"></p>
+    <div class="qnav" style="display:flex;gap:10px;justify-content:space-between;margin-top:18px">
+      <button class="qn alt" type="button" id="ed-x">Cancel</button>
+      <button class="qn" type="button" id="ed-save">Save</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  var SB_URL = "https://aomgjisxqfnhmuhvgcrf.supabase.co";
+  var SB_KEY = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";   /* publishable key: safe to be public */
+  var $ = function (i) { return document.getElementById(i); };
+  var CATS = ["Body", "Mind", "Calm", "Attention", "Social", "Skills", "Creative", "Nature", "Courage", "Food & Rest"];
+  var LVLS = ["Easy", "Medium", "Difficult"], HZ = ["none", "low", "medium"];
+  var LAB = ["Title", "Try it today (short task)", "Description", "Panda tip", "Careful (warning)", "Progression",
+    "What you get: day 1", "What you get: day 3", "What you get: week", "What you get: month", "What you get: for life"];
+  var list = [], stats = {}, editing = null;   /* editing = training id, or 0 for a new one */
+
+  if (!window.supabase) { $("ad-load").innerHTML = "<p class='who'>Could not load the page tools. Reload the page.</p>"; return; }
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "implicit", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true } });
+
+  function show(id) { ["ad-load", "ad-out", "ad-in"].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function out(msg) { $("ad-msg").textContent = msg; show("ad-out"); }
+  function fill(sel, arr) { arr.forEach(function (v) { var o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); }); }
+
+  /* build the form once */
+  fill($("f-cat"), CATS); fill($("f-lvl"), LVLS); fill($("f-hz"), HZ);
+  LAB.forEach(function (l, i) {
+    var lb = document.createElement("label"); lb.className = "fld";
+    var sp = document.createElement("span"); sp.textContent = l;
+    var ta = document.createElement(i === 0 ? "input" : "textarea"); ta.id = "e" + i; if (i === 0) ta.type = "text"; else ta.rows = 2;
+    lb.appendChild(sp); lb.appendChild(ta); $("f-en").appendChild(lb);
+  });
+
+  /* ---- access check ---- */
+  sb.auth.getSession().then(function (r) {
+    var s = r.data && r.data.session;
+    if (!s) { out("Log in on the main page first, then open this page again."); return; }
+    return sb.rpc("is_admin").then(function (a) {
+      if (a.error || a.data !== true) { out("This account has no admin access."); return; }
+      $("ad-mail").textContent = s.user.email; show("ad-in"); load();
+    });
+  }, function () { out("Could not check the login. Please try again."); });
+
+  /* ---- list ---- */
+  function load() {
+    $("ad-err").textContent = "";
+    sb.from("trainings").select("id,category,difficulty,hazard,extend,video_url,active,en").order("id").then(function (r) {
+      if (r.error) { $("ad-err").textContent = "Could not load the trainings."; console.warn(r.error.message); return; }
+      list = r.data || []; draw();
+      sb.from("training_stats").select("id,shown,accepted,skipped").then(function (s) {
+        if (s.error || !s.data) return;
+        stats = {}; s.data.forEach(function (x) { stats[x.id] = x; }); draw();
+      }, function () {});
+    }, function () { $("ad-err").textContent = "Could not load the trainings."; });
+  }
+  function draw() {
+    var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, box = $("ad-list"); box.innerHTML = "";
+    var n = 0;
+    list.forEach(function (t) {
+      var title = (t.en && t.en[0]) || "(no title)";
+      if (st === "on" && !t.active) return; if (st === "off" && t.active) return;
+      if (q && (title + " " + t.category + " " + t.id).toLowerCase().indexOf(q) < 0) return;
+      n++;
+      var row = document.createElement("div"); row.className = "row" + (t.active ? "" : " off");
+      var d = document.createElement("div"); d.className = "t";
+      var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
+      var s = document.createElement("span"), x = stats[t.id];
+      s.textContent = t.category + " · " + t.difficulty + (t.active ? "" : " · hidden") + (x ? " · shown " + x.shown + ", accepted " + x.accepted + ", skipped " + x.skipped : "");
+      d.appendChild(b); d.appendChild(s); row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b";
+      bt.appendChild(btn("Edit", "qn alt sm", function () { openEd(t); }));
+      bt.appendChild(btn(t.active ? "Hide" : "Show", "qn alt sm", function () { toggle(t); }));
+      bt.appendChild(btn("Delete", "qn alt sm", function () { del(t, title); }));
+      row.appendChild(bt); box.appendChild(row);
+    });
+    $("ad-count").textContent = "(" + n + " of " + list.length + ")";
+  }
+  function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); return b; }
+  $("ad-q").addEventListener("input", draw); $("ad-st").addEventListener("change", draw);
+
+  /* ---- hide / show / delete ---- */
+  function toggle(t) {
+    sb.from("trainings").update({ active: !t.active, updated_at: new Date().toISOString() }).eq("id", t.id).select("id").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $("ad-err").textContent = "Could not change it. No permission?"; return; }
+      t.active = !t.active; draw();
+    }, function () { $("ad-err").textContent = "Could not change it. Please try again."; });
+  }
+  function del(t, title) {
+    if (!window.confirm("Delete training #" + t.id + " “" + title + "” for good?")) return;
+    sb.from("trainings").delete().eq("id", t.id).select("id").then(function (r) {
+      if (r.error) { $("ad-err").textContent = "Could not delete it. Someone may use it in their progress. Hide it instead."; console.warn(r.error.message); return; }
+      if (!r.data || !r.data.length) { $("ad-err").textContent = "Nothing was deleted. No permission?"; return; }
+      list = list.filter(function (x) { return x.id !== t.id; }); draw();
+    }, function () { $("ad-err").textContent = "Could not delete it. Please try again."; });
+  }
+
+  /* ---- add / edit ---- */
+  function openEd(t) {
+    editing = t ? t.id : 0; $("ed-err").textContent = "";
+    $("ed-h").textContent = t ? "Edit training #" + t.id : "New training";
+    $("f-cat").value = t ? t.category : CATS[0]; $("f-lvl").value = t ? t.difficulty : "Easy"; $("f-hz").value = t ? (t.hazard || "none") : "none";
+    $("f-ext").value = t ? (t.extend || "") : "3;7;30"; $("f-vid").value = t ? (t.video_url || "") : ""; $("f-act").checked = t ? !!t.active : true;
+    for (var i = 0; i < 11; i++) $("e" + i).value = t && t.en && t.en[i] ? t.en[i] : "";
+    $("ed").showModal();
+  }
+  $("ad-new").addEventListener("click", function () { openEd(null); });
+  $("ed-x").addEventListener("click", function () { $("ed").close(); });
+
+  $("ed-save").addEventListener("click", function () {
+    var err = $("ed-err"), b = this; err.textContent = "";
+    var en = []; for (var i = 0; i < 11; i++) en.push($("e" + i).value.trim());
+    if (en.some(function (x) { return !x; })) { err.textContent = "Please fill every English text."; return; }
+    var ext = $("f-ext").value.trim().replace(/\s+/g, "").toLowerCase();
+    if (ext && !/^(\d+|life)([;,](\d+|life))*$/.test(ext)) { err.textContent = "Extend options: numbers of days or life, like 3;7;30;life"; return; }
+    var vid = $("f-vid").value.trim();
+    if (vid && !/^https:\/\//.test(vid)) { err.textContent = "The video link must start with https://"; return; }
+    var row = { category: $("f-cat").value, difficulty: $("f-lvl").value, hazard: $("f-hz").value, extend: ext.replace(/,/g, ";"), video_url: vid, active: $("f-act").checked, en: en, updated_at: new Date().toISOString() };
+    b.disabled = true;
+    var done = function (r) {
+      b.disabled = false;
+      if (r.error || !r.data || !r.data.length) { err.textContent = "Not saved. " + (r.error ? r.error.message : "No permission?"); return; }
+      $("ed").close(); load();
+    };
+    var fail = function () { b.disabled = false; err.textContent = "Not saved. Please try again."; };
+    if (editing) {
+      sb.from("trainings").update(row).eq("id", editing).select("id").then(done, fail);
+    } else {
+      var next = list.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
+      row.id = next; row.es = en.slice(); row.pl = en.slice();
+      sb.from("trainings").insert(row).select("id").then(done, fail);
+    }
+  });
+})();
+</script>
+</body>
+</html>
