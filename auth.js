@@ -15,6 +15,7 @@
 
   var D = {
     en: {
+      inapp: "Google login does not work inside this app. Open this page in Chrome or Safari, or use the email link below.",
       login: "Log in", profile: "Profile", why: "Log in to accept your training. We keep it for you.",
       sub: "We send you a link by email. No password needed.", ml: "Your email",
       a18: "I am 18 or older", a18n: "Accounts are for adults. Younger people can still roll random trainings as guests, but cannot accept them.",
@@ -23,6 +24,7 @@
       home: "Home", hi: "You are logged in", logout: "Log out", close: "Close"
     },
     es: {
+      inapp: "El inicio con Google no funciona dentro de esta app. Abre esta página en Chrome o Safari, o usa el enlace por email de abajo.",
       login: "Iniciar sesión", profile: "Perfil", why: "Inicia sesión para aceptar tu entrenamiento. Te lo guardamos.",
       sub: "Te enviamos un enlace por email. No hace falta contraseña.", ml: "Tu email",
       a18: "Tengo 18 años o más", a18n: "Las cuentas son para adultos. Los menores pueden seguir tirando entrenamientos aleatorios como invitados, pero no pueden aceptarlos.",
@@ -31,6 +33,7 @@
       home: "Inicio", hi: "Has iniciado sesión", logout: "Cerrar sesión", close: "Cerrar"
     },
     pl: {
+      inapp: "Logowanie przez Google nie działa w tej aplikacji. Otwórz stronę w Chrome lub Safari albo użyj linku z e-maila poniżej.",
       login: "Zaloguj się", profile: "Profil", why: "Zaloguj się, aby przyjąć trening. Zachowamy go dla Ciebie.",
       sub: "Wyślemy Ci link e-mailem. Hasło nie jest potrzebne.", ml: "Twój e-mail",
       a18: "Mam 18 lat lub więcej", a18n: "Konta są dla dorosłych. Młodsze osoby nadal mogą losować treningi jako goście, ale nie mogą ich przyjmować.",
@@ -56,7 +59,7 @@
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
-    set("lg-send", "send"); set("lg-goog", "goog"); set("lg-or", "or"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
+    set("lg-send", "send"); set("lg-goog", "goog"); set("lg-gh", "inapp"); set("lg-or", "or"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
     $("lg-x").setAttribute("aria-label", t("close"));
     set("lgopen", pfPage ? "home" : user ? "profile" : "login");   /* on the profile page the button goes home */
     $("lgopen").style.visibility = (ready || pfPage) ? "visible" : "hidden";   /* no flash of "Log in" for people who are logged in */
@@ -110,6 +113,9 @@
   /* Google: the button always looks active; without the 18+ tick it highlights the box instead */
   var gb = $("lg-goog"), c18 = $("lg-18");
   function need(on) { $("lg-chk").classList.toggle("need", on); $("lg-18n").classList.toggle("need", on); }
+  /* in-app browsers (Instagram, Facebook, WhatsApp...): Google blocks login there, so the button is off and the email link stays */
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Twitter|LinkedInApp|MicroMessenger|Line\//i.test(navigator.userAgent || "");
+  if (inApp) { gb.disabled = true; $("lg-gh").hidden = false; }
   c18.addEventListener("change", function () { need(false); if ($("lg-err").textContent === t("e_18")) $("lg-err").textContent = ""; });
   gb.addEventListener("click", function () {
     $("lg-err").textContent = ""; $("lg-sent").textContent = "";
