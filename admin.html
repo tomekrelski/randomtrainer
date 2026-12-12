@@ -22,15 +22,17 @@
   .ad .row .t b { display: block; }
   .ad .row .t span { display: block; font-size: .82rem; color: var(--muted); }
   .ad .row .b { display: flex; flex-wrap: wrap; gap: 8px; }
-  dialog#ed { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
-  dialog#ed::backdrop { background: rgba(0,0,0,.5); }
-  dialog#ed .in { padding: 20px 20px 24px; }
-  dialog#ed h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  dialog#ed, dialog#cd, dialog#sd { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
+  dialog#ed::backdrop, dialog#cd::backdrop, dialog#sd::backdrop { background: rgba(0,0,0,.5); }
+  dialog#ed .in, dialog#cd .in, dialog#sd .in { padding: 20px 20px 24px; }
+  dialog#ed h2, dialog#cd h2, dialog#sd h2 { margin: 0 0 4px; font-size: 1.3rem; }
   .ad .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .ad .fld select { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
   .ad .fld input[type="checkbox"] { display: inline-block; width: auto; height: 1.1em; margin: 0 8px 0 0; vertical-align: middle; }
   .ad .fld.cb span { display: inline; color: var(--ink); }
   .ad .sec { margin: 26px 0 0; font-size: 1rem; font-weight: 600; }
+  .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+  .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -55,6 +57,37 @@
 
   <section id="ad-in" hidden>
     <p class="who">Logged in as <b id="ad-mail"></b></p>
+    <div class="tabs">
+      <button class="qn sm" type="button" id="tb-se">Sessions</button>
+      <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
+      <button class="qn alt sm" type="button" id="tb-tr">Random trainings</button>
+    </div>
+
+    <div id="tab-se">
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Sessions <span id="se-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="bar">
+        <input type="text" id="se-q" placeholder="Search by client or description" autocomplete="off">
+        <select id="se-cl" aria-label="Client"></select>
+        <select id="se-pd" aria-label="Payment"><option value="all">All payments</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
+        <button class="qn sm" type="button" id="se-new">Add session</button>
+      </div>
+      <p class="sum" id="se-sum"></p>
+      <p class="err" id="se-err" role="alert"></p>
+      <div id="se-list"></div>
+      <p class="note">Price, payment and your private note are never shown to the client. The client sees only the date and the description.</p>
+    </div>
+
+    <div id="tab-cl" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Clients <span id="cl-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="bar">
+        <input type="text" id="cl-q" placeholder="Search by name, phone or email" autocomplete="off">
+        <button class="qn sm" type="button" id="cl-new">Add client</button>
+      </div>
+      <p class="err" id="cl-err" role="alert"></p>
+      <div id="cl-list"></div>
+    </div>
+
+    <div id="tab-tr" hidden>
     <h2 style="font-size:1.3rem;margin:0 0 12px">Random trainings <span id="ad-count" style="color:var(--muted);font-weight:400"></span></h2>
     <div class="bar">
       <input type="text" id="ad-q" placeholder="Search by title, category or number" autocomplete="off">
@@ -64,6 +97,7 @@
     <p class="err" id="ad-err" role="alert"></p>
     <div id="ad-list"></div>
     <p class="note">Hidden trainings are not rolled on the site. Delete only if nobody uses it, otherwise hide it.</p>
+    </div>
   </section>
 </main>
 
@@ -85,6 +119,48 @@
     <div class="qnav" style="display:flex;gap:10px;justify-content:space-between;margin-top:18px">
       <button class="qn alt" type="button" id="ed-x">Cancel</button>
       <button class="qn" type="button" id="ed-save">Save</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="cd" aria-labelledby="cd-h">
+  <div class="in">
+    <h2 id="cd-h">Client</h2>
+    <label class="fld"><span>Name</span><input type="text" id="c-name" autocomplete="off"></label>
+    <div class="two">
+      <label class="fld"><span>Phone / WhatsApp</span><input type="text" id="c-phone" autocomplete="off"></label>
+      <label class="fld"><span>Email</span><input type="text" id="c-mail" autocomplete="off"></label>
+    </div>
+    <label class="fld"><span>How they found you (optional)</span><input type="text" id="c-src" placeholder="Instagram, friend, website…" autocomplete="off"></label>
+    <label class="fld"><span>Private note</span><textarea id="c-note" rows="3"></textarea></label>
+    <p class="err" id="cd-err" role="alert"></p>
+    <div class="qnav" style="display:flex;gap:10px;justify-content:space-between;margin-top:18px">
+      <button class="qn alt" type="button" id="cd-x">Cancel</button>
+      <button class="qn" type="button" id="cd-save">Save</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="sd" aria-labelledby="sd-h">
+  <div class="in">
+    <h2 id="sd-h">Session</h2>
+    <div class="two">
+      <label class="fld"><span>Client</span><select id="s-cl"></select></label>
+      <label class="fld"><span>Date</span><input type="date" id="s-date"></label>
+    </div>
+    <label class="fld"><span>What we did (the client sees this)</span><textarea id="s-desc" rows="3"></textarea></label>
+    <p class="sec">Private (only you)</p>
+    <div class="two">
+      <label class="fld"><span>Price (€)</span><input type="text" id="s-pr" inputmode="decimal" placeholder="0"></label>
+      <label class="fld"><span>Payment method</span><select id="s-me"></select></label>
+    </div>
+    <label class="fld cb"><input type="checkbox" id="s-paid"><span>Paid</span></label>
+    <label class="fld"><span>Private note</span><textarea id="s-note" rows="3"></textarea></label>
+    <div id="s-fbk" hidden><p class="sec">Client feedback</p><p class="note" id="s-fb" style="margin-top:6px"></p></div>
+    <p class="err" id="sd-err" role="alert"></p>
+    <div class="qnav" style="display:flex;gap:10px;justify-content:space-between;margin-top:18px">
+      <button class="qn alt" type="button" id="sd-x">Cancel</button>
+      <button class="qn" type="button" id="sd-save">Save</button>
     </div>
   </div>
 </dialog>
@@ -123,7 +199,7 @@
     if (!s) { out("Log in on the main page first, then open this page again."); return; }
     return sb.rpc("is_admin").then(function (a) {
       if (a.error || a.data !== true) { out("This account has no admin access."); return; }
-      $("ad-mail").textContent = s.user.email; show("ad-in"); load();
+      $("ad-mail").textContent = s.user.email; show("ad-in"); load(); loadClients(); loadSessions();
     });
   }, function () { out("Could not check the login. Please try again."); });
 
@@ -216,6 +292,190 @@
       sb.from("trainings").insert(row).select("id").then(done, fail);
     }
   });
+
+  /* ================= tabs ================= */
+  function setTab(t) {
+    ["tr", "cl", "se"].forEach(function (x) { $("tab-" + x).hidden = x !== t; $("tb-" + x).className = "qn sm" + (x === t ? "" : " alt"); });
+  }
+  ["tr", "cl", "se"].forEach(function (x) { $("tb-" + x).addEventListener("click", function () { setTab(x); }); });
+
+  /* ================= clients + sessions ================= */
+  var clients = [], sessions = [], priv = {}, METHODS = ["Cash", "Bizum", "Revolut", "Other"], cEd = null, sEd = null;
+  function eur(n) { return "€" + (Number(n) || 0).toFixed(2).replace(/\.00$/, ""); }
+  function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function clientById(id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i]; return null; }
+  function uid() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }); }
+  fill($("s-me"), METHODS); var em = document.createElement("option"); em.value = ""; em.textContent = "—"; $("s-me").insertBefore(em, $("s-me").firstChild);
+
+  function loadClients() {
+    sb.from("clients").select("id,name,phone,email,source,notes,user_id").order("name").then(function (r) {
+      if (r.error) { $("cl-err").textContent = "Could not load clients. Was the SQL for clients run?"; console.warn(r.error.message); return; }
+      $("cl-err").textContent = ""; clients = r.data || []; drawClients(); fillClientFilter(); drawSessions();
+    }, function () { $("cl-err").textContent = "Could not load clients."; });
+  }
+  function loadSessions() {
+    sb.from("bookings").select("id,client_ref,client_name,session_date,description,client_feedback").order("session_date", { ascending: false }).then(function (r) {
+      if (r.error) { $("se-err").textContent = "Could not load sessions."; console.warn(r.error.message); return; }
+      sessions = r.data || [];
+      sb.from("booking_private").select("booking_id,price,paid,method,admin_note").then(function (p) {
+        priv = {}; if (!p.error && p.data) p.data.forEach(function (x) { priv[x.booking_id] = x; });
+        $("se-err").textContent = ""; drawSessions(); drawClients();
+      }, function () { $("se-err").textContent = "Could not load prices."; });
+    }, function () { $("se-err").textContent = "Could not load sessions."; });
+  }
+  function fillClientFilter() {
+    var sel = $("se-cl"), keep = sel.value; sel.innerHTML = "";
+    var a = document.createElement("option"); a.value = "all"; a.textContent = "All clients"; sel.appendChild(a);
+    clients.forEach(function (c) { var o = document.createElement("option"); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+    sel.value = keep && clientById(keep) ? keep : "all";
+  }
+
+  /* ---- clients list ---- */
+  function drawClients() {
+    var q = $("cl-q").value.trim().toLowerCase(), box = $("cl-list"), n = 0; box.innerHTML = "";
+    clients.forEach(function (c) {
+      if (q && ((c.name || "") + " " + (c.phone || "") + " " + (c.email || "")).toLowerCase().indexOf(q) < 0) return;
+      n++;
+      var cnt = 0, got = 0, owed = 0;
+      sessions.forEach(function (s) { if (s.client_ref !== c.id) return; cnt++; var p = priv[s.id]; if (p && p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); } });
+      var row = document.createElement("div"); row.className = "row";
+      var d = document.createElement("div"); d.className = "t";
+      var b = document.createElement("b"); b.textContent = c.name;
+      var s1 = document.createElement("span"); s1.textContent = [c.phone, c.email, c.source].filter(Boolean).join(" · ");
+      var s2 = document.createElement("span"); s2.textContent = cnt + " session" + (cnt === 1 ? "" : "s") + " · paid " + eur(got) + (owed ? " · unpaid " + eur(owed) : "");
+      d.appendChild(b); if (s1.textContent) d.appendChild(s1); d.appendChild(s2);
+      if (c.notes) { var s3 = document.createElement("span"); s3.textContent = c.notes; d.appendChild(s3); }
+      row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b";
+      bt.appendChild(btn("Add session", "qn sm", function () { openSe(null, c.id); }));
+      bt.appendChild(btn("Sessions", "qn alt sm", function () { $("se-cl").value = c.id; drawSessions(); setTab("se"); }));
+      bt.appendChild(btn("Edit", "qn alt sm", function () { openCl(c); }));
+      bt.appendChild(btn("Delete", "qn alt sm", function () { delCl(c); }));
+      row.appendChild(bt); box.appendChild(row);
+    });
+    $("cl-count").textContent = "(" + n + " of " + clients.length + ")";
+  }
+  $("cl-q").addEventListener("input", drawClients);
+
+  function openCl(c) {
+    cEd = c ? c.id : 0; $("cd-err").textContent = ""; $("cd-h").textContent = c ? "Edit client" : "New client";
+    $("c-name").value = c ? c.name || "" : ""; $("c-phone").value = c ? c.phone || "" : ""; $("c-mail").value = c ? c.email || "" : "";
+    $("c-src").value = c ? c.source || "" : ""; $("c-note").value = c ? c.notes || "" : "";
+    $("cd").showModal();
+  }
+  $("cl-new").addEventListener("click", function () { openCl(null); });
+  $("cd-x").addEventListener("click", function () { $("cd").close(); });
+  $("cd-save").addEventListener("click", function () {
+    var err = $("cd-err"), b = this; err.textContent = "";
+    var row = { name: $("c-name").value.trim(), phone: $("c-phone").value.trim(), email: $("c-mail").value.trim(), source: $("c-src").value.trim(), notes: $("c-note").value.trim() };
+    if (!row.name) { err.textContent = "Please write the name."; return; }
+    b.disabled = true;
+    var fail = function () { b.disabled = false; err.textContent = "Not saved. Please try again."; };
+    var done = function (r) {
+      b.disabled = false;
+      if (r.error || !r.data || !r.data.length) { err.textContent = "Not saved. " + (r.error ? r.error.message : "No permission?"); return; }
+      var id = cEd;
+      $("cd").close();
+      if (id) sb.from("bookings").update({ client_name: row.name }).eq("client_ref", id).then(function () { loadClients(); loadSessions(); }, function () { loadClients(); });
+      else loadClients();
+    };
+    if (cEd) sb.from("clients").update(row).eq("id", cEd).select("id").then(done, fail);
+    else sb.from("clients").insert(row).select("id").then(done, fail);
+  });
+  function delCl(c) {
+    if (!window.confirm("Delete client “" + c.name + "”? Their sessions stay in the list, but are no longer linked to a client.")) return;
+    sb.from("clients").delete().eq("id", c.id).select("id").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $("cl-err").textContent = "Could not delete the client."; return; }
+      loadClients(); loadSessions();
+    }, function () { $("cl-err").textContent = "Could not delete the client."; });
+  }
+
+  /* ---- sessions list ---- */
+  function drawSessions() {
+    var q = $("se-q").value.trim().toLowerCase(), cf = $("se-cl").value, pf = $("se-pd").value, box = $("se-list"), n = 0, got = 0, owed = 0; box.innerHTML = "";
+    sessions.forEach(function (s) {
+      var p = priv[s.id] || {};
+      if (cf !== "all" && s.client_ref !== cf) return;
+      if (pf === "paid" && !p.paid) return; if (pf === "unpaid" && p.paid) return;
+      if (q && ((s.client_name || "") + " " + (s.description || "")).toLowerCase().indexOf(q) < 0) return;
+      n++; if (p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); }
+      var row = document.createElement("div"); row.className = "row";
+      var d = document.createElement("div"); d.className = "t";
+      var b = document.createElement("b"); b.textContent = s.session_date + "  " + s.client_name;
+      var s1 = document.createElement("span"); s1.textContent = s.description || "(no description)";
+      var s2 = document.createElement("span"); s2.textContent = (p.price ? eur(p.price) : "no price") + " · " + (p.paid ? "paid" + (p.method ? " " + p.method : "") : "unpaid") + (s.client_feedback ? " · client wrote feedback" : "") + (p.admin_note ? " · private note" : "");
+      d.appendChild(b); d.appendChild(s1); d.appendChild(s2); row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b";
+      bt.appendChild(btn("Edit", "qn alt sm", function () { openSe(s); }));
+      bt.appendChild(btn("Delete", "qn alt sm", function () { delSe(s); }));
+      row.appendChild(bt); box.appendChild(row);
+    });
+    $("se-count").textContent = "(" + n + " of " + sessions.length + ")";
+    $("se-sum").textContent = "Paid " + eur(got) + " · Unpaid " + eur(owed);
+  }
+  $("se-q").addEventListener("input", drawSessions); $("se-cl").addEventListener("change", drawSessions); $("se-pd").addEventListener("change", drawSessions);
+
+  function openSe(s, clientId) {
+    sEd = s ? s.id : 0; $("sd-err").textContent = ""; $("sd-h").textContent = s ? "Edit session" : "New session";
+    var sel = $("s-cl"); sel.innerHTML = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Choose a client…"; sel.appendChild(o0);
+    clients.forEach(function (c) { var o = document.createElement("option"); o.value = c.id; o.textContent = c.name; sel.appendChild(o); });
+    var p = s ? (priv[s.id] || {}) : {};
+    sel.value = s ? (s.client_ref || "") : (clientId || (clients.length === 1 ? clients[0].id : ""));
+    $("s-date").value = s ? s.session_date : today(); $("s-desc").value = s ? s.description || "" : "";
+    $("s-pr").value = p.price != null ? p.price : ""; $("s-paid").checked = !!p.paid; $("s-me").value = p.method || ""; $("s-note").value = p.admin_note || "";
+    $("s-fbk").hidden = !(s && s.client_feedback); $("s-fb").textContent = s && s.client_feedback ? s.client_feedback : "";
+    $("sd").showModal();
+  }
+  $("se-new").addEventListener("click", function () {
+    if (!clients.length) { setTab("cl"); $("cl-err").textContent = "Add a client first, then add the session."; return; }
+    openSe(null, $("se-cl").value !== "all" ? $("se-cl").value : null);
+  });
+  $("sd-x").addEventListener("click", function () { $("sd").close(); });
+  $("sd-save").addEventListener("click", function () {
+    var err = $("sd-err"), b = this; err.textContent = "";
+    var c = clientById($("s-cl").value), date = $("s-date").value;
+    if (!c) { err.textContent = "Please choose a client."; return; }
+    if (!date) { err.textContent = "Please choose the date."; return; }
+    var pr = $("s-pr").value.trim().replace(",", "."), price = null;
+    if (pr !== "") { price = Number(pr); if (isNaN(price) || price < 0) { err.textContent = "Price must be a number, like 40"; return; } }
+    var paid = $("s-paid").checked, me = $("s-me").value;
+    if (paid && !me) { err.textContent = "Choose how it was paid (Cash, Bizum, Revolut or Other)."; return; }
+    var main = { client_ref: c.id, client_id: c.user_id || null, client_name: c.name, session_date: date, description: $("s-desc").value.trim() };
+    var pv = { price: price, paid: paid, method: me || null, admin_note: $("s-note").value.trim() || null };
+    b.disabled = true;
+    var fail = function (m) { b.disabled = false; err.textContent = "Not saved. " + (m || "Please try again."); };
+    function savePriv(id) {
+      sb.from("booking_private").update(pv).eq("booking_id", id).select("booking_id").then(function (r) {
+        if (r.error) { fail(r.error.message); return; }
+        if (r.data && r.data.length) { fin(); return; }
+        var row = { booking_id: id }; for (var k in pv) row[k] = pv[k];
+        sb.from("booking_private").insert(row).select("booking_id").then(function (r2) { if (r2.error) fail(r2.error.message); else fin(); }, function () { fail(); });
+      }, function () { fail(); });
+    }
+    function fin() { b.disabled = false; $("sd").close(); loadSessions(); }
+    if (sEd) {
+      sb.from("bookings").update(main).eq("id", sEd).select("id").then(function (r) {
+        if (r.error || !r.data || !r.data.length) { fail(r.error ? r.error.message : "No permission?"); return; }
+        savePriv(sEd);
+      }, function () { fail(); });
+    } else {
+      main.id = uid();
+      sb.from("bookings").insert(main).select("id").then(function (r) {
+        if (r.error || !r.data || !r.data.length) { fail(r.error ? r.error.message : "No permission?"); return; }
+        savePriv(main.id);
+      }, function () { fail(); });
+    }
+  });
+  function delSe(s) {
+    if (!window.confirm("Delete the session of " + s.client_name + " on " + s.session_date + " for good?")) return;
+    sb.from("booking_private").delete().eq("booking_id", s.id).then(function () {
+      sb.from("bookings").delete().eq("id", s.id).select("id").then(function (r) {
+        if (r.error || !r.data || !r.data.length) { $("se-err").textContent = "Could not delete the session."; return; }
+        loadSessions();
+      }, function () { $("se-err").textContent = "Could not delete the session."; });
+    }, function () { $("se-err").textContent = "Could not delete the session."; });
+  }
 })();
 </script>
 </body>
