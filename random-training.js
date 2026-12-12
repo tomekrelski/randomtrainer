@@ -83,10 +83,11 @@
     });
     return out;
   }
+  var trReady = Promise.resolve();   /* resolves when the training list (database or built-in) is final */
   if (SB_URL && SB_KEY && window.fetch) {
     var ctl = window.AbortController ? new AbortController() : null;
     var tmo = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
-    fetch(SB_URL + "/rest/v1/trainings?select=id,category,difficulty,hazard,extend,video_url,en,es,pl&active=eq.true&order=id", {
+    trReady = fetch(SB_URL + "/rest/v1/trainings?select=id,category,difficulty,hazard,extend,video_url,en,es,pl&active=eq.true&order=id", {
       headers: { apikey: SB_KEY }, signal: ctl ? ctl.signal : undefined
     }).then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)); }).then(function (rows) {
       clearTimeout(tmo);
@@ -286,7 +287,7 @@
     }, function () { state.err = true; });
   }
   document.addEventListener("rt-auth", function () {
-    if (window.RT_USER) loadMine().then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); } });
+    if (window.RT_USER) Promise.all([loadMine(), trReady]).then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); } });
     else { state.list = []; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
   });
 
@@ -314,11 +315,15 @@
   on("rtaccept", "click", function () {
     haptic("tap");
     try { localStorage.setItem("rt_pending", JSON.stringify({ id: cur.id, t: Date.now() })); } catch (e) {}
-    if (!window.RT_USER) {   /* login is needed to accept; the training waits */
+    function needLogin() {   /* login is needed to accept; the training waits */
       if (!(window.RT_SB && window.RT_LOGIN)) { fail(); return; }
-      dlg.close(); window.RT_LOGIN(); return;
+      dlg.close(); window.RT_LOGIN();
     }
-    location.href = "profile.html";   /* start step and progress happen in the profile */
+    if (window.RT_USER) { location.href = "profile.html"; return; }   /* start step and progress happen in the profile */
+    if (!window.RT_SB) { needLogin(); return; }
+    window.RT_SB.auth.getSession().then(function (r) {   /* the page may not have noticed the saved login yet */
+      if (r.data && r.data.session) location.href = "profile.html"; else needLogin();
+    }, needLogin);
   });
   on("rtback", "click", function () { if ($("rv-card")) show("card"); else dlg.close(); });
   function started(start, tmr) {
@@ -329,8 +334,11 @@
   }
   /* profile page: a training is waiting (accepted on the main page): open the start step for it */
   function openPending() {
-    var p = null; try { p = JSON.parse(localStorage.getItem("rt_pending")); localStorage.removeItem("rt_pending"); } catch (e) {}
-    if (!$("rv-start") || !p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return;
+    var p = null; try { p = JSON.parse(localStorage.getItem("rt_pending")); } catch (e) {}
+    if (!$("rv-start") || !p || !p.id) return;
+    if (Date.now() - p.t > 3600000) { try { localStorage.removeItem("rt_pending"); } catch (e) {} return; }
+    if (!byId(p.id)) { console.warn("Random Trainer: waiting training not found", p.id); return; }
+    try { localStorage.removeItem("rt_pending"); } catch (e) {}
     cur = byId(p.id); goStart(); openDlg();
   }
   on("rtgo", "click", function () {
