@@ -31,6 +31,10 @@
   .ad .fld input[type="checkbox"] { display: inline-block; width: auto; height: 1.1em; margin: 0 8px 0 0; vertical-align: middle; }
   .ad .fld.cb span { display: inline; color: var(--ink); }
   .ad .sec { margin: 26px 0 0; font-size: 1rem; font-weight: 600; }
+  .ad .row.new { background: #fff3b0; color: #000; border-color: #000; }
+  .ad .row.new .t span { color: #444; }
+  .ad .tag { display: inline-block; background: #000; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; margin: 0 6px 0 0; vertical-align: middle; }
+  .ad .tag.cl { background: #fff; color: #000; border: 2px solid #000; padding: 0 8px; }
   .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
@@ -58,12 +62,24 @@
   <section id="ad-in" hidden>
     <p class="who">Logged in as <b id="ad-mail"></b></p>
     <div class="tabs">
-      <button class="qn sm" type="button" id="tb-se">Sessions</button>
+      <button class="qn sm" type="button" id="tb-rq">Requests</button>
+      <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
       <button class="qn alt sm" type="button" id="tb-tr">Random trainings</button>
     </div>
 
-    <div id="tab-se">
+    <div id="tab-rq" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Booking requests <span id="rq-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="fbar">
+        <select id="rq-st" aria-label="Show"><option value="open">Open (new + seen)</option><option value="new">New only</option><option value="done">Done</option><option value="all">All</option></select>
+        <button class="qn alt sm" type="button" id="rq-ref">Refresh</button>
+      </div>
+      <p class="err" id="rq-err" role="alert"></p>
+      <div id="rq-list"></div>
+      <p class="note">A request arrives when someone presses Send (WhatsApp or email) in the booking form. New ones are yellow. “Create session” makes the client (if new) and opens the session form, already filled with the request.</p>
+    </div>
+
+    <div id="tab-se" hidden>
       <h2 style="font-size:1.3rem;margin:0 0 12px">Sessions <span id="se-count" style="color:var(--muted);font-weight:400"></span></h2>
       <div class="fbar">
         <input type="text" id="se-q" placeholder="Search by client or description" autocomplete="off">
@@ -204,7 +220,7 @@
     if (!s) { out("Log in on the main page first, then open this page again."); return; }
     return sb.rpc("is_admin").then(function (a) {
       if (a.error || a.data !== true) { out("This account has no admin access."); return; }
-      $("ad-mail").textContent = s.user.email; show("ad-in"); load(); loadClients(); loadSessions();
+      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("se"); load(); loadClients(); loadSessions(); loadReq(); setInterval(loadReq, 60000);
     });
   }, function () { out("Could not check the login. Please try again."); });
 
@@ -307,9 +323,9 @@
 
   /* ================= tabs ================= */
   function setTab(t) {
-    ["tr", "cl", "se"].forEach(function (x) { $("tab-" + x).hidden = x !== t; $("tb-" + x).className = "qn sm" + (x === t ? "" : " alt"); });
+    ["rq", "tr", "cl", "se"].forEach(function (x) { $("tab-" + x).hidden = x !== t; $("tb-" + x).className = "qn sm" + (x === t ? "" : " alt"); });
   }
-  ["tr", "cl", "se"].forEach(function (x) { $("tb-" + x).addEventListener("click", function () { setTab(x); }); });
+  ["rq", "tr", "cl", "se"].forEach(function (x) { $("tb-" + x).addEventListener("click", function () { setTab(x); }); });
 
   /* ================= clients + sessions ================= */
   var clients = [], sessions = [], priv = {}, METHODS = ["Cash", "Bizum", "Revolut", "Other"], cEd = null, sEd = null;
@@ -322,7 +338,7 @@
   function loadClients() {
     sb.from("clients").select("id,name,phone,email,source,notes,user_id").order("name").then(function (r) {
       if (r.error) { $("cl-err").textContent = "Could not load clients. Was the SQL for clients run?"; console.warn(r.error.message); return; }
-      $("cl-err").textContent = ""; clients = r.data || []; drawClients(); fillClientFilter(); drawSessions();
+      $("cl-err").textContent = ""; clients = r.data || []; cLoaded = true; drawClients(); fillClientFilter(); drawSessions(); drawReq();
     }, function () { $("cl-err").textContent = "Could not load clients."; });
   }
   function loadSessions() {
@@ -427,7 +443,8 @@
   }
   $("se-q").addEventListener("input", drawSessions); $("se-cl").addEventListener("change", drawSessions); $("se-pd").addEventListener("change", drawSessions);
 
-  function openSe(s, clientId) {
+  function openSe(s, clientId, pre) {
+    pendingReq = pre ? pre.reqId : null;
     sEd = s ? s.id : 0; $("sd-err").textContent = ""; $("sd-h").textContent = s ? "Edit session" : "New session";
     var sel = $("s-cl"); sel.innerHTML = "";
     var o0 = document.createElement("option"); o0.value = ""; o0.textContent = "Choose a client…"; sel.appendChild(o0);
@@ -437,6 +454,7 @@
     $("s-date").value = s ? s.session_date : today(); $("s-desc").value = s ? s.description || "" : "";
     $("s-pr").value = p.price != null ? p.price : ""; $("s-paid").checked = !!p.paid; $("s-me").value = p.method || ""; $("s-note").value = p.admin_note || "";
     $("s-fbk").hidden = !(s && s.client_feedback); $("s-fb").textContent = s && s.client_feedback ? s.client_feedback : "";
+    if (pre) { $("s-date").value = pre.date || today(); $("s-note").value = pre.note || ""; }
     $("sd").showModal();
   }
   $("se-new").addEventListener("click", function () {
@@ -465,7 +483,10 @@
         sb.from("booking_private").insert(row).select("booking_id").then(function (r2) { if (r2.error) fail(r2.error.message); else fin(); }, function () { fail(); });
       }, function () { fail(); });
     }
-    function fin() { b.disabled = false; $("sd").close(); loadSessions(); }
+    function fin() {
+      b.disabled = false; var rid = pendingReq; $("sd").close(); loadSessions();
+      if (rid) sb.from("booking_requests").update({ status: "done", client_ref: c.id }).eq("id", rid).then(function () { loadReq(); }, function () {});
+    }
     if (sEd) {
       sb.from("bookings").update(main).eq("id", sEd).select("id").then(function (r) {
         if (r.error || !r.data || !r.data.length) { fail(r.error ? r.error.message : "No permission?"); return; }
@@ -568,6 +589,96 @@
       b.disabled = false; b.textContent = label; err.textContent = "Could not make the PDF. Check your internet and try again."; console.warn(e);
     });
   });
+
+  /* ================= booking requests ================= */
+  var reqs = [], pendingReq = null, firstReq = true, cLoaded = false;
+  function digits(x) { return String(x || "").replace(/\D/g, ""); }
+  function newCount() { return reqs.filter(function (x) { return x.status === "new"; }).length; }
+  function badge() { var n = newCount(); $("tb-rq").textContent = n ? "Requests (" + n + " new)" : "Requests"; document.title = (n ? "(" + n + ") " : "") + "Admin – Random Trainer"; }
+  function loadReq() {
+    sb.from("booking_requests").select("*").order("created_at", { ascending: false }).then(function (r) {
+      if (r.error) { $("rq-err").textContent = "Could not load requests. Was the SQL for requests run?"; console.warn(r.error.message); return; }
+      $("rq-err").textContent = ""; reqs = r.data || []; drawReq(); badge();
+      if (firstReq) { firstReq = false; if (newCount() > 0) setTab("rq"); }
+    }, function () { $("rq-err").textContent = "Could not load requests."; });
+  }
+  function matchClient(q) {
+    var nm = (q.name || "").trim().toLowerCase(), ct = (q.contact || "").trim().toLowerCase(), cd = digits(ct).slice(-9);
+    for (var i = 0; i < clients.length; i++) {
+      var c = clients[i];
+      if ((c.name || "").trim().toLowerCase() === nm) return c;
+      if (ct && c.email && c.email.trim().toLowerCase() === ct) return c;
+      if (cd.length >= 7 && digits(c.phone).slice(-9) === cd) return c;
+    }
+    return null;
+  }
+  function reqSummary(q) {
+    var l = ["Booking request (" + (q.via || "?") + ")"];
+    if (q.likes) l.push("Likes: " + q.likes);
+    if (q.kind) l.push("Training: " + q.kind);
+    if (q.inform) l.push("Tell me: " + q.inform);
+    if (q.part || q.pref_time) l.push("Time: " + [q.part, q.pref_time].filter(Boolean).join(", "));
+    if (q.duration) l.push("Duration: " + q.duration);
+    if (q.budget_min != null || q.budget_max != null) l.push("Budget: €" + (q.budget_min != null ? q.budget_min : "?") + " – €" + (q.budget_max != null ? q.budget_max : "?"));
+    if (q.contact) l.push("Contact: " + q.contact);
+    if (q.extra) l.push("Extra: " + q.extra);
+    return l.join("\n");
+  }
+  function drawReq() {
+    var f = $("rq-st").value, box = $("rq-list"), n = 0; box.innerHTML = "";
+    reqs.forEach(function (q) {
+      if (f === "open" && q.status === "done") return; if (f === "new" && q.status !== "new") return; if (f === "done" && q.status !== "done") return;
+      n++;
+      var m = cLoaded ? matchClient(q) : null, isNew = q.status === "new";
+      var row = document.createElement("div"); row.className = "row" + (isNew ? " new" : "");
+      var d = document.createElement("div"); d.className = "t";
+      var b = document.createElement("b");
+      if (isNew) { var t1 = document.createElement("i"); t1.className = "tag"; t1.style.fontStyle = "normal"; t1.textContent = "NEW"; b.appendChild(t1); }
+      if (cLoaded && !m && q.status !== "done") { var t2 = document.createElement("i"); t2.className = "tag cl"; t2.style.fontStyle = "normal"; t2.textContent = "NEW CLIENT"; b.appendChild(t2); }
+      var when = "";
+      if (q.pref_date) { var dt = new Date(q.pref_date + "T12:00:00"); when = isNaN(dt) ? q.pref_date : dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+      when += (q.part ? ", " + q.part : "") + (q.pref_time ? " ~" + q.pref_time : "");
+      b.appendChild(document.createTextNode(q.name + (when ? " · " + when : "")));
+      d.appendChild(b);
+      function line(txt) { if (!txt) return; var s = document.createElement("span"); s.textContent = txt; d.appendChild(s); }
+      line(q.likes ? "Likes: " + q.likes : "");
+      line([q.kind, q.inform ? "tell me: " + q.inform : "", q.duration, (q.budget_min != null || q.budget_max != null) ? "budget €" + (q.budget_min != null ? q.budget_min : "?") + "–€" + (q.budget_max != null ? q.budget_max : "?") : ""].filter(Boolean).join(" · "));
+      line(q.contact ? "Contact: " + q.contact : "");
+      line(q.extra ? "Extra: " + q.extra : "");
+      line("Received " + new Date(q.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " via " + (q.via || "?") + (m ? " · existing client: " + m.name : "") + (q.status === "done" ? " · done" : ""));
+      row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b";
+      if (q.status !== "done") bt.appendChild(btn(m ? "Create session" : "Create client + session", "qn sm", function () { startFromReq(q); }));
+      if (isNew) bt.appendChild(btn("Mark seen", "qn alt sm", function () { setReq(q, "seen"); }));
+      bt.appendChild(btn("Delete", "qn alt sm", function () { delReq(q); }));
+      row.appendChild(bt); box.appendChild(row);
+    });
+    $("rq-count").textContent = "(" + n + " of " + reqs.length + ")";
+  }
+  $("rq-st").addEventListener("change", drawReq); $("rq-ref").addEventListener("click", loadReq);
+  function setReq(q, st) {
+    sb.from("booking_requests").update({ status: st }).eq("id", q.id).select("id").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not change it."; return; }
+      q.status = st; drawReq(); badge();
+    }, function () { $("rq-err").textContent = "Could not change it."; });
+  }
+  function delReq(q) {
+    if (!window.confirm("Delete the request of " + q.name + " for good?")) return;
+    sb.from("booking_requests").delete().eq("id", q.id).select("id").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not delete it."; return; }
+      reqs = reqs.filter(function (x) { return x.id !== q.id; }); drawReq(); badge();
+    }, function () { $("rq-err").textContent = "Could not delete it."; });
+  }
+  function startFromReq(q) {
+    var c = matchClient(q), pre = { date: q.pref_date, note: reqSummary(q), reqId: q.id };
+    if (c) { openSe(null, c.id, pre); return; }
+    var ct = (q.contact || "").trim(), mail = ct.indexOf("@") > 0;
+    sb.from("clients").insert({ name: q.name, phone: ct && !mail ? ct : "", email: mail ? ct : "", source: "Website", notes: "" }).select("id,name,phone,email,source,notes,user_id").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not create the client."; return; }
+      clients.push(r.data[0]); drawClients(); fillClientFilter(); drawReq(); openSe(null, r.data[0].id, pre);
+    }, function () { $("rq-err").textContent = "Could not create the client."; });
+  }
+  $("sd").addEventListener("close", function () { pendingReq = null; });
 })();
 </script>
 </body>

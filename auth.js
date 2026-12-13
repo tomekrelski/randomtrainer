@@ -69,11 +69,16 @@
     if (a) a.style.display = on ? "" : "none";
     if (pb) pb.style.display = on ? "" : "none";
   }
+  function newReq() {   /* "Admin (2)": number of new booking requests */
+    sb.from("booking_requests").select("id", { count: "exact", head: true }).eq("status", "new").then(function (r) {
+      var a = $("adminlink"); if (a && !r.error && r.count > 0) a.textContent = "Admin (" + r.count + ")";
+    }, function () {});
+  }
   function checkAdmin() {
     if (!user) { showAdmin(false); return; }
     if (user.id === admUid) { showAdmin(isAdm); return; }
     admUid = user.id;
-    sb.rpc("is_admin").then(function (r) { isAdm = !r.error && r.data === true; showAdmin(isAdm); }, function () {});
+    sb.rpc("is_admin").then(function (r) { isAdm = !r.error && r.data === true; showAdmin(isAdm); if (isAdm) newReq(); }, function () {});
   }
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
