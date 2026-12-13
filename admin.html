@@ -33,6 +33,21 @@
   .ad .sec { margin: 26px 0 0; font-size: 1rem; font-weight: 600; }
   .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
+  #pp { display: none; }
+  @media print {
+    @page { margin: 16mm; }
+    body > *:not(#pp) { display: none !important; }
+    body { background: #fff !important; }
+    #pp { display: block; color: #000; background: #fff; font-family: Inter, Arial, sans-serif; }
+    #pp .pg { break-after: page; page-break-after: always; }
+    #pp .pg:last-child { break-after: auto; page-break-after: auto; }
+    #pp .pn { font-size: 11pt; color: #555; margin: 0 0 4pt; }
+    #pp .pt { font-size: 22pt; font-weight: 600; line-height: 1.15; margin: 0 0 6pt; }
+    #pp .pm { font-size: 10.5pt; color: #555; margin: 0 0 14pt; }
+    #pp .pl { font-size: 9.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #555; margin: 10pt 0 2pt; }
+    #pp .pb { font-size: 12.5pt; line-height: 1.45; margin: 0; white-space: pre-wrap; }
+    #pp .pnote { border: 1.5pt solid #000; border-radius: 8pt; height: 55mm; margin-top: 16pt; padding: 8pt 10pt; font-size: 9.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+  }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -93,18 +108,21 @@
       <input type="text" id="ad-q" placeholder="Search by title, category or number" autocomplete="off">
       <select id="ad-st" aria-label="Show"><option value="all">All</option><option value="on">Active</option><option value="off">Hidden</option></select>
       <button class="qn sm" type="button" id="ad-new">Add training</button>
+      <select id="ad-pdfl" aria-label="PDF language"><option value="en">PDF: English</option><option value="es">PDF: Spanish</option><option value="pl">PDF: Polish</option></select>
+      <button class="qn alt sm" type="button" id="ad-pdf">Download PDF</button>
     </div>
     <p class="err" id="ad-err" role="alert"></p>
     <div id="ad-list"></div>
+    <p class="note">The PDF has one training per page, with space for your notes. It contains the trainings shown now, so use the filter to pick Active only.</p>
     <p class="note">Hidden trainings are not rolled on the site. Delete only if nobody uses it, otherwise hide it.</p>
     </div>
   </section>
 </main>
 
-<dialog id="ed" aria-labelledby="ed-h">
+<dialog id="ed" class="ad" aria-labelledby="ed-h">
   <div class="in">
     <h2 id="ed-h">Training</h2>
-    <p class="note" style="margin-top:0">English text first. When you add a new training, Spanish and Polish get a copy of the English until you translate them later.</p>
+    <p class="note" style="margin-top:0">Switch the language to edit its texts. When you add a new training, Spanish and Polish get a copy of the English until you translate them.</p>
     <div class="two">
       <label class="fld"><span>Category</span><select id="f-cat"></select></label>
       <label class="fld"><span>Level</span><select id="f-lvl"></select></label>
@@ -113,7 +131,8 @@
     </div>
     <label class="fld"><span>Video link (https://…, optional)</span><input type="text" id="f-vid" placeholder="https://"></label>
     <label class="fld cb"><input type="checkbox" id="f-act"><span>Active (shown on the site)</span></label>
-    <p class="sec">English texts</p>
+    <div class="tabs" id="f-lang" style="margin-top:22px"><button class="qn sm" type="button" data-l="en">EN</button><button class="qn alt sm" type="button" data-l="es">ES</button><button class="qn alt sm" type="button" data-l="pl">PL</button></div>
+    <p class="sec" id="f-sec" style="margin-top:0">English texts</p>
     <div id="f-en"></div>
     <p class="err" id="ed-err" role="alert"></p>
     <div class="qnav" style="display:flex;gap:10px;justify-content:space-between;margin-top:18px">
@@ -123,7 +142,7 @@
   </div>
 </dialog>
 
-<dialog id="cd" aria-labelledby="cd-h">
+<dialog id="cd" class="ad" aria-labelledby="cd-h">
   <div class="in">
     <h2 id="cd-h">Client</h2>
     <label class="fld"><span>Name</span><input type="text" id="c-name" autocomplete="off"></label>
@@ -141,7 +160,7 @@
   </div>
 </dialog>
 
-<dialog id="sd" aria-labelledby="sd-h">
+<dialog id="sd" class="ad" aria-labelledby="sd-h">
   <div class="in">
     <h2 id="sd-h">Session</h2>
     <div class="two">
@@ -206,7 +225,7 @@
   /* ---- list ---- */
   function load() {
     $("ad-err").textContent = "";
-    sb.from("trainings").select("id,category,difficulty,hazard,extend,video_url,active,en").order("id").then(function (r) {
+    sb.from("trainings").select("id,category,difficulty,hazard,extend,video_url,active,en,es,pl").order("id").then(function (r) {
       if (r.error) { $("ad-err").textContent = "Could not load the trainings."; console.warn(r.error.message); return; }
       list = r.data || []; draw();
       sb.from("training_stats").select("id,shown,accepted,skipped").then(function (s) {
@@ -217,12 +236,12 @@
   }
   function draw() {
     var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, box = $("ad-list"); box.innerHTML = "";
-    var n = 0;
+    var n = 0; shown = [];
     list.forEach(function (t) {
       var title = (t.en && t.en[0]) || "(no title)";
       if (st === "on" && !t.active) return; if (st === "off" && t.active) return;
       if (q && (title + " " + t.category + " " + t.id).toLowerCase().indexOf(q) < 0) return;
-      n++;
+      n++; shown.push(t);
       var row = document.createElement("div"); row.className = "row" + (t.active ? "" : " off");
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
@@ -262,7 +281,7 @@
     $("ed-h").textContent = t ? "Edit training #" + t.id : "New training";
     $("f-cat").value = t ? t.category : CATS[0]; $("f-lvl").value = t ? t.difficulty : "Easy"; $("f-hz").value = t ? (t.hazard || "none") : "none";
     $("f-ext").value = t ? (t.extend || "") : "3;7;30"; $("f-vid").value = t ? (t.video_url || "") : ""; $("f-act").checked = t ? !!t.active : true;
-    for (var i = 0; i < 11; i++) $("e" + i).value = t && t.en && t.en[i] ? t.en[i] : "";
+    TX = { en: pad(t && t.en), es: pad(t && (t.es || t.en)), pl: pad(t && (t.pl || t.en)) }; curL = "en"; loadLang();
     $("ed").showModal();
   }
   $("ad-new").addEventListener("click", function () { openEd(null); });
@@ -270,13 +289,18 @@
 
   $("ed-save").addEventListener("click", function () {
     var err = $("ed-err"), b = this; err.textContent = "";
-    var en = []; for (var i = 0; i < 11; i++) en.push($("e" + i).value.trim());
-    if (en.some(function (x) { return !x; })) { err.textContent = "Please fill every English text."; return; }
+    storeLang();
+    if (!editing) ["es", "pl"].forEach(function (l) { if (TX[l].every(function (x) { return !String(x).trim(); })) TX[l] = TX.en.slice(); });
+    var NAMES = { en: "English", es: "Spanish", pl: "Polish" }, bad = null;
+    ["en", "es", "pl"].forEach(function (l) { if (!bad && TX[l].some(function (x) { return !String(x).trim(); })) bad = l; });
+    if (bad) { curL = bad; loadLang(); err.textContent = "Please fill every " + NAMES[bad] + " text."; return; }
+    var trim = function (a) { return a.map(function (x) { return String(x).trim(); }); };
+    var en = trim(TX.en), es = trim(TX.es), pl = trim(TX.pl);
     var ext = $("f-ext").value.trim().replace(/\s+/g, "").toLowerCase();
     if (ext && !/^(\d+|life)([;,](\d+|life))*$/.test(ext)) { err.textContent = "Extend options: numbers of days or life, like 3;7;30;life"; return; }
     var vid = $("f-vid").value.trim();
     if (vid && !/^https:\/\//.test(vid)) { err.textContent = "The video link must start with https://"; return; }
-    var row = { category: $("f-cat").value, difficulty: $("f-lvl").value, hazard: $("f-hz").value, extend: ext.replace(/,/g, ";"), video_url: vid, active: $("f-act").checked, en: en, updated_at: new Date().toISOString() };
+    var row = { category: $("f-cat").value, difficulty: $("f-lvl").value, hazard: $("f-hz").value, extend: ext.replace(/,/g, ";"), video_url: vid, active: $("f-act").checked, en: en, es: es, pl: pl, updated_at: new Date().toISOString() };
     b.disabled = true;
     var done = function (r) {
       b.disabled = false;
@@ -288,7 +312,7 @@
       sb.from("trainings").update(row).eq("id", editing).select("id").then(done, fail);
     } else {
       var next = list.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
-      row.id = next; row.es = en.slice(); row.pl = en.slice();
+      row.id = next;
       sb.from("trainings").insert(row).select("id").then(done, fail);
     }
   });
@@ -476,6 +500,49 @@
       }, function () { $("se-err").textContent = "Could not delete the session."; });
     }, function () { $("se-err").textContent = "Could not delete the session."; });
   }
+
+  /* ================= edit by language + PDF ================= */
+  var shown = [], TX = { en: [], es: [], pl: [] }, curL = "en";
+  var LNAME = { en: "English texts", es: "Spanish texts", pl: "Polish texts" };
+  var PLAB = {
+    en: LAB,
+    es: ["Título", "Pruébalo hoy (tarea corta)", "Descripción", "Consejo del panda", "Cuidado (aviso)", "Progresión", "Qué obtienes: día 1", "Qué obtienes: día 3", "Qué obtienes: semana", "Qué obtienes: mes", "Qué obtienes: para toda la vida"],
+    pl: ["Tytuł", "Spróbuj dziś (krótkie zadanie)", "Opis", "Wskazówka pandy", "Uwaga (ostrzeżenie)", "Progresja", "Co zyskujesz: dzień 1", "Co zyskujesz: 3 dni", "Co zyskujesz: tydzień", "Co zyskujesz: miesiąc", "Co zyskujesz: na całe życie"]
+  };
+  var PNOTE = { en: "My notes", es: "Mis notas", pl: "Moje notatki" };
+  function pad(a) { a = (a || []).slice(); while (a.length < 11) a.push(""); return a; }
+  function storeLang() { for (var i = 0; i < 11; i++) TX[curL][i] = $("e" + i).value; }
+  function loadLang() {
+    for (var i = 0; i < 11; i++) $("e" + i).value = TX[curL][i] || "";
+    $("f-sec").textContent = LNAME[curL];
+    Array.prototype.forEach.call($("f-lang").querySelectorAll("button"), function (b) { b.className = "qn sm" + (b.getAttribute("data-l") === curL ? "" : " alt"); });
+  }
+  Array.prototype.forEach.call($("f-lang").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () { storeLang(); curL = b.getAttribute("data-l"); loadLang(); });
+  });
+
+  $("ad-pdf").addEventListener("click", function () {
+    var L = $("ad-pdfl").value;
+    if (!shown.length) { $("ad-err").textContent = "Nothing to put in the PDF."; return; }
+    $("ad-err").textContent = "";
+    var old = $("pp"); if (old) old.remove();
+    var pp = document.createElement("div"); pp.id = "pp";
+    function add(parent, cls, text) { var d = document.createElement("div"); d.className = cls; d.textContent = text; parent.appendChild(d); return d; }
+    shown.forEach(function (t) {
+      var tx = pad(t[L] && t[L].length ? t[L] : t.en);
+      var pg = document.createElement("div"); pg.className = "pg";
+      add(pg, "pn", "#" + t.id + (t.active ? "" : " (hidden)"));
+      add(pg, "pt", tx[0]);
+      add(pg, "pm", t.category + " · " + t.difficulty + (t.hazard && t.hazard !== "none" ? " · hazard: " + t.hazard : ""));
+      for (var i = 1; i < 11; i++) { if (!tx[i]) continue; add(pg, "pl", PLAB[L][i]); add(pg, "pb", tx[i]); }
+      add(pg, "pnote", PNOTE[L]);
+      pp.appendChild(pg);
+    });
+    document.body.appendChild(pp);
+    var oldTitle = document.title; document.title = "Random Trainer trainings " + L.toUpperCase();
+    window.onafterprint = function () { document.title = oldTitle; var x = $("pp"); if (x) x.remove(); window.onafterprint = null; };
+    setTimeout(function () { window.print(); }, 50);
+  });
 })();
 </script>
 </body>
