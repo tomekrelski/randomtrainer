@@ -12,9 +12,9 @@
   .ad { max-width: 920px; }
   .ad h1 { --u: 1rem; font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 600; text-align: left; cursor: default; user-select: auto; margin: 0 0 6px; line-height: 1.15; }
   .ad .who { color: var(--muted); font-size: .9rem; margin: 0 0 22px; }
-  .ad .bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; align-items: center; }
-  .ad .bar input, .ad .bar select { font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; background: var(--bg); color: var(--ink); min-width: 0; }
-  .ad .bar input { flex: 1 1 180px; }
+  .ad .fbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; align-items: center; }
+  .ad .fbar input, .ad .fbar select { font: inherit; font-size: 16px; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; background: var(--bg); color: var(--ink); min-width: 0; }
+  .ad .fbar input { flex: 1 1 180px; }
   .ad .sm { padding: 8px 16px; font-size: .9rem; }
   .ad .row { border: 2px solid var(--ink); border-radius: 18px; padding: 12px 16px; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
   .ad .row.off { opacity: .55; }
@@ -65,7 +65,7 @@
 
     <div id="tab-se">
       <h2 style="font-size:1.3rem;margin:0 0 12px">Sessions <span id="se-count" style="color:var(--muted);font-weight:400"></span></h2>
-      <div class="bar">
+      <div class="fbar">
         <input type="text" id="se-q" placeholder="Search by client or description" autocomplete="off">
         <select id="se-cl" aria-label="Client"></select>
         <select id="se-pd" aria-label="Payment"><option value="all">All payments</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
@@ -79,7 +79,7 @@
 
     <div id="tab-cl" hidden>
       <h2 style="font-size:1.3rem;margin:0 0 12px">Clients <span id="cl-count" style="color:var(--muted);font-weight:400"></span></h2>
-      <div class="bar">
+      <div class="fbar">
         <input type="text" id="cl-q" placeholder="Search by name, phone or email" autocomplete="off">
         <button class="qn sm" type="button" id="cl-new">Add client</button>
       </div>
@@ -89,7 +89,7 @@
 
     <div id="tab-tr" hidden>
     <h2 style="font-size:1.3rem;margin:0 0 12px">Random trainings <span id="ad-count" style="color:var(--muted);font-weight:400"></span></h2>
-    <div class="bar">
+    <div class="fbar">
       <input type="text" id="ad-q" placeholder="Search by title, category or number" autocomplete="off">
       <select id="ad-st" aria-label="Show"><option value="all">All</option><option value="on">Active</option><option value="off">Hidden</option></select>
       <button class="qn sm" type="button" id="ad-new">Add training</button>
