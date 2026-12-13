@@ -6,7 +6,7 @@
 <title>Profile – Random Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Abril+Fatface&family=Permanent+Marker&family=Space+Mono:wght@700&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -39,6 +39,13 @@
     <div id="rm-list"></div>
     <p class="pfa"><a class="qn" href="index.html#roll" data-i18n="rt_new">Roll a new training</a></p>
     <p class="note" data-i18n="rt_saved">Saved on this device.</p>
+
+    <section id="ses" hidden>
+      <h2 class="pfh" data-i18n="ses_h">Live sessions with Kung Surf Panda</h2>
+      <div id="ses-list"></div>
+      <p class="desc" id="ses-none" data-i18n="ses_none" hidden></p>
+      <p class="pfa"><a class="qn" id="ses-book" href="index.html#book"></a></p>
+    </section>
   </section>
 </main>
 
@@ -77,7 +84,15 @@
         <b data-i18n="rt_share_h">Share your goal</b>
         <p data-i18n="rt_share_p"></p>
         <p class="spv" id="rp-sh"></p>
-        <button class="qn alt" type="button" id="rp-share"></button>
+        <div class="shb">
+          <button class="qn" type="button" id="rp-share"></button>
+          <a class="qn alt" id="sh-wa" target="_blank" rel="noopener">WhatsApp</a>
+          <a class="qn alt" id="sh-fb" target="_blank" rel="noopener">Facebook</a>
+          <a class="qn alt" id="sh-x" target="_blank" rel="noopener">X</a>
+          <a class="qn alt" id="sh-tg" target="_blank" rel="noopener">Telegram</a>
+          <button class="qn alt" type="button" id="rp-copy"></button>
+        </div>
+        <p class="note" id="rp-shn" aria-live="polite"></p>
       </div>
       <div class="qnav" style="justify-content:flex-start;margin-top:22px"><button class="qb" type="button" id="rpdel" data-i18n="rt_del">Delete this training</button></div>
     </div>
@@ -114,9 +129,10 @@
 </dialog>
 
 <script src="trainings-data.js?v=1"></script>
-<script src="app.js?v=10"></script>
-<script src="random-training.js?v=10"></script>
+<script src="app.js?v=11"></script>
+<script src="random-training.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="auth.js?v=10"></script>
+<script src="sessions.js?v=1"></script>
 </body>
 </html>

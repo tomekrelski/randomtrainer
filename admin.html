@@ -84,7 +84,7 @@
       <div class="fbar">
         <input type="text" id="se-q" placeholder="Search by client or description" autocomplete="off">
         <select id="se-cl" aria-label="Client"></select>
-        <select id="se-pd" aria-label="Payment"><option value="all">All payments</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option></select>
+        <select id="se-pd" aria-label="Filter"><option value="all">All sessions</option><option value="paid">Paid</option><option value="unpaid">Unpaid</option><option value="fb">With client feedback</option></select>
         <button class="qn sm" type="button" id="se-new">Add session</button>
       </div>
       <p class="sum" id="se-sum"></p>
@@ -370,7 +370,7 @@
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = c.name;
       var s1 = document.createElement("span"); s1.textContent = [c.phone, c.email, c.source].filter(Boolean).join(" · ");
-      var s2 = document.createElement("span"); s2.textContent = cnt + " session" + (cnt === 1 ? "" : "s") + " · paid " + eur(got) + (owed ? " · unpaid " + eur(owed) : "");
+      var s2 = document.createElement("span"); s2.textContent = cnt + " session" + (cnt === 1 ? "" : "s") + " · paid " + eur(got) + (owed ? " · unpaid " + eur(owed) : "") + (c.user_id ? " · account linked ✓" : c.email ? " · not linked yet" : " · no email, cannot link");
       d.appendChild(b); if (s1.textContent) d.appendChild(s1); d.appendChild(s2);
       if (c.notes) { var s3 = document.createElement("span"); s3.textContent = c.notes; d.appendChild(s3); }
       row.appendChild(d);
@@ -420,26 +420,28 @@
 
   /* ---- sessions list ---- */
   function drawSessions() {
-    var q = $("se-q").value.trim().toLowerCase(), cf = $("se-cl").value, pf = $("se-pd").value, box = $("se-list"), n = 0, got = 0, owed = 0; box.innerHTML = "";
+    var q = $("se-q").value.trim().toLowerCase(), cf = $("se-cl").value, pf = $("se-pd").value, box = $("se-list"), n = 0, got = 0, owed = 0, nfb = 0; box.innerHTML = "";
     sessions.forEach(function (s) {
       var p = priv[s.id] || {};
       if (cf !== "all" && s.client_ref !== cf) return;
-      if (pf === "paid" && !p.paid) return; if (pf === "unpaid" && p.paid) return;
+      if (pf === "paid" && !p.paid) return; if (pf === "unpaid" && p.paid) return; if (pf === "fb" && !s.client_feedback) return;
       if (q && ((s.client_name || "") + " " + (s.description || "")).toLowerCase().indexOf(q) < 0) return;
-      n++; if (p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); }
+      n++; if (s.client_feedback) nfb++; if (p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); }
       var row = document.createElement("div"); row.className = "row";
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = s.session_date + "  " + s.client_name;
       var s1 = document.createElement("span"); s1.textContent = s.description || "(no description)";
       var s2 = document.createElement("span"); s2.textContent = (p.price ? eur(p.price) : "no price") + " · " + (p.paid ? "paid" + (p.method ? " " + p.method : "") : "unpaid") + (s.client_feedback ? " · client wrote feedback" : "") + (p.admin_note ? " · private note" : "");
-      d.appendChild(b); d.appendChild(s1); d.appendChild(s2); row.appendChild(d);
+      d.appendChild(b); d.appendChild(s1); d.appendChild(s2);
+      if (s.client_feedback) { var s3 = document.createElement("span"); s3.style.cssText = "color:#000;white-space:pre-wrap;border-left:3px solid #000;padding-left:8px;margin-top:4px"; s3.textContent = "Client feedback: " + s.client_feedback; d.appendChild(s3); }
+      row.appendChild(d);
       var bt = document.createElement("div"); bt.className = "b";
       bt.appendChild(btn("Edit", "qn alt sm", function () { openSe(s); }));
       bt.appendChild(btn("Delete", "qn alt sm", function () { delSe(s); }));
       row.appendChild(bt); box.appendChild(row);
     });
     $("se-count").textContent = "(" + n + " of " + sessions.length + ")";
-    $("se-sum").textContent = "Paid " + eur(got) + " · Unpaid " + eur(owed);
+    $("se-sum").textContent = "Paid " + eur(got) + " · Unpaid " + eur(owed) + (nfb ? " · With feedback " + nfb : "");
   }
   $("se-q").addEventListener("input", drawSessions); $("se-cl").addEventListener("change", drawSessions); $("se-pd").addEventListener("change", drawSessions);
 

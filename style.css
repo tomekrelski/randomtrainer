@@ -459,3 +459,18 @@
   #rt .share > b { display: block; }
   #rt .share p { margin: 4px 0 10px; color: var(--muted); font-size: .92rem; max-width: none; }
   #rt .share .spv { border-left: 4px solid var(--ink); padding: 4px 0 4px 12px; color: var(--ink); }
+
+  /* ---- profile: live sessions + share buttons ---- */
+  .pf .sc { border: 2px solid var(--ink); border-radius: 18px; padding: 12px 16px; margin: 0 0 10px; }
+  .pf .sc > b { display: block; font-size: 1.05rem; }
+  .pf .sc .scd { display: block; color: var(--muted); margin-top: 2px; }
+  .pf .scf { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e6e6e6; }
+  .pf .scl { display: block; font-size: .8rem; color: var(--muted); }
+  .pf .scq { display: block; border-left: 4px solid var(--ink); padding: 2px 0 2px 12px; margin: 4px 0 6px; white-space: pre-wrap; }
+  .pf .scok { font-size: .85rem; font-weight: 600; margin-left: 8px; }
+  .pf .sc .qb { padding: 6px 0; }
+  .pf .sc .acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+  .pf .sc .acts .qn { padding: 10px 22px; font-size: .95rem; }
+  #rt .shb { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+  #rt .shb .qn { padding: 10px 16px; font-size: .9rem; }
+  #rt .share .note { margin: 10px 0 0; }

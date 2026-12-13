@@ -208,7 +208,7 @@
     }
     $("rp-pts").textContent = T("rt_streak").replace("{s}", streak()) + "  ·  " + T("rt_points").replace("{p}", pts());
     about(t);
-    $("rp-sh").textContent = shareTxt(e, t); shareBtn();
+    shareUi(e, t);
   }
   function extOpts(e, t) {
     var out = [];
@@ -250,17 +250,27 @@
     for (var i = 0; i < e.total; i++) box.appendChild(el("i", i < n ? "done" : (i === n && nowOk ? "now" : ""), String(i + 1)));
   }
 
-  /* ---- share: link + training name + day + a commitment line ---- */
+  /* ---- share: text (no web address inside) + the link added once at the end ---- */
+  var SITE = "https://randomtrainer.com";
   function shareTxt(e, t) {
     var n = e.done.length, k = fin(e) ? "rt_sh_fin" : e.total === 0 ? "rt_sh_open" : n === 0 ? "rt_sh_new" : "rt_sh_day";
     return T(k).replace("{t}", function () { return tx(t)[0]; }).replace("{x}", n + 1).replace("{n}", e.total);
   }
-  function shareBtn() { var b = $("rp-share"); if (b) b.textContent = T(navigator.share ? "rt_share" : "rt_copy"); }
+  function shareFull(e, t) { return shareTxt(e, t) + " " + SITE; }
+  function copyText(txt, done) { try { navigator.clipboard.writeText(txt).then(done, function () {}); } catch (x) {} }
+  function shareUi(e, t) {
+    var full = shareFull(e, t), txt = shareTxt(e, t), enc = encodeURIComponent, b = $("rp-share");
+    $("rp-sh").textContent = full; $("rp-shn").textContent = "";
+    if (b) { b.textContent = T("rt_share") + "…"; b.hidden = !navigator.share; }   /* the phone's own share menu (Instagram, Messenger, ...) */
+    $("sh-wa").href = "https://wa.me/?text=" + enc(full);
+    $("sh-fb").href = "https://www.facebook.com/sharer/sharer.php?u=" + enc(SITE);   /* Facebook takes only the link; the text is copied for pasting */
+    $("sh-x").href = "https://twitter.com/intent/tweet?text=" + enc(txt) + "&url=" + enc(SITE);
+    $("sh-tg").href = "https://t.me/share/url?url=" + enc(SITE) + "&text=" + enc(txt);
+    $("rp-copy").textContent = T("rt_copy");
+  }
   function share() {
-    var e = state.list[act], t = e && byId(e.id), b = $("rp-share"); if (!t) return;
-    var txt = shareTxt(e, t);
-    try { if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; } } catch (x) {}
-    try { navigator.clipboard.writeText(txt).then(function () { b.textContent = T("rt_copied"); setTimeout(shareBtn, 2000); }, function () {}); } catch (x) {}
+    var e = state.list[act], t = e && byId(e.id); if (!t) return;
+    try { if (navigator.share) navigator.share({ text: shareFull(e, t) }).catch(function () {}); } catch (x) {}
   }
 
   /* ---- my trainings: filter + list ---- */
@@ -439,6 +449,14 @@
     }, function () { b.disabled = false; fail(); });
   });
   on("rp-share", "click", function () { haptic("tap"); share(); });
+  on("rp-copy", "click", function () {
+    haptic("tap"); var e = state.list[act], t = e && byId(e.id), b = this; if (!t) return;
+    copyText(shareFull(e, t), function () { b.textContent = T("rt_copied"); setTimeout(function () { b.textContent = T("rt_copy"); }, 2000); });
+  });
+  on("sh-fb", "click", function () {   /* do not stop the link: just also copy the text */
+    var e = state.list[act], t = e && byId(e.id); if (!t) return;
+    copyText(shareFull(e, t), function () { $("rp-shn").textContent = T("rt_fb_note"); });
+  });
   on("rm-filter", "click", function (ev) { var b = ev.target.closest("button"); if (!b) return; flt = b.getAttribute("data-f"); haptic("tap"); renderMy(); });
   on("rptomy", "click", function () { msg = ""; if ($("rm-list")) dlg.close(); else location.href = "profile.html"; });
   on("rm-list", "click", function (ev) {
