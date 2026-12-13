@@ -422,3 +422,40 @@
   /* ---- in-app browser hint under the Google button ---- */
   #lg #lg-gh { margin: 10px 2px 0; color: var(--ink); font-weight: 600; }
   #lg #lg-goog[disabled]:hover { background: var(--ink); color: var(--bg); }
+
+  /* ---- profile v2: day grid, milestone bar, filter, description, share ---- */
+  #rt .grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 8px; }
+  #rt .grid i { width: 34px; height: 34px; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; font-style: normal; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  #rt .grid i.done { background: var(--ink); color: var(--bg); }
+  #rt .grid i.now { border-width: 4px; color: var(--ink); }
+  #rt .lgd { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 16px; font-size: .78rem; color: var(--muted); max-width: none; }
+  #rt .lgd[hidden] { display: none; }
+  #rt .lgd span::before { content: ""; display: inline-block; width: 12px; height: 12px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 4px; margin-right: 6px; vertical-align: -2px; }
+  #rt .lgd .d::before { background: var(--ink); }
+  #rt .lgd .n::before { border-width: 4px; }
+  #rt .bigdone .qn { width: 100%; margin-left: 0; }
+  #rt .mb, .pf .mb { display: block; margin-top: 10px; }
+  #rt .mbar, .pf .mbar { position: relative; display: block; height: 14px; border: 2px solid var(--ink); border-radius: 999px; box-sizing: border-box; }
+  #rt .mbar b, .pf .mbar b { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
+  #rt .mbar i, .pf .mbar i { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); }
+  #rt .mbl, .pf .mbl { display: block; margin-top: 6px; font-size: .85rem; color: var(--muted); }
+  .pf .pff { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+  .pf .pff[hidden] { display: none; }
+  .pf .pff button { font: inherit; font-size: .9rem; font-weight: 600; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .pf .pff button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .pf .pff button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .pf .chh em.hot { background: var(--ink); color: var(--bg); }
+  #rt .about { margin: 22px 0 6px; }
+  #rt .lead { margin: 0 0 6px; font-size: 1.1rem; font-weight: 600; color: var(--ink); max-width: none; }
+  #rt .about .desc { margin: 0 0 14px; max-width: none; }
+  #rt details.fold { margin: 0; border-bottom: 0; }
+  #rt details.fold:last-of-type { border-bottom: 1px solid var(--line); }
+  #rt details.fold summary { font-weight: 600; }
+  #rt details.fold p { margin: 0 0 12px; max-width: none; }
+  #rt details.fold .gain { border: 0; padding: 0; margin: 0 0 12px; }
+  #rt .about .vid { margin: 14px 0 0; }
+  #rt .about .care { margin: 18px 0 0; }
+  #rt .share { border: 2px solid var(--ink); border-radius: 18px; padding: 14px 16px; margin: 22px 0 0; }
+  #rt .share > b { display: block; }
+  #rt .share p { margin: 4px 0 10px; color: var(--muted); font-size: .92rem; max-width: none; }
+  #rt .share .spv { border-left: 4px solid var(--ink); padding: 4px 0 4px 12px; color: var(--ink); }

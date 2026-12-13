@@ -15,7 +15,7 @@
   var TR = (window.RT_DATA || []).slice();
   var POOL = TR.slice();
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var cur = null, last = -1, act = -1, view = "roll", timer = null, msg = "";
+  var cur = null, last = -1, act = -1, view = "roll", timer = null, msg = "", flt = "all";
   var state = { list: [], name: "", contact: "", loaded: false, err: false };   /* progress lives in the account (Supabase) */
 
   function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -183,11 +183,10 @@
     var e = state.list[act]; if (!e) return;
     var t = byId(e.id); if (!t) return;
     var a = tx(t), td = today(), isFin = fin(e);
-    $("rp-for").textContent = e.name ? T("rt_for").replace("{n}", e.name) : "";
+    $("rp-for").textContent = T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d);
     $("rp-title").textContent = a[0];
     $("rp-day").textContent = dayLabel(e);
-    var dots = $("rp-days"); dots.innerHTML = "";
-    if (e.total > 0 && e.total <= 31) for (var i = 0; i < e.total; i++) dots.appendChild(el("i", i < e.done.length ? "done" : ""));
+    drawDays(e);
     var d = $("rpdone"), doneToday = e.done.indexOf(td) > -1;
     d.hidden = isFin; d.disabled = false;
     if (td < e.start) { d.textContent = T("rt_starts_tm"); d.disabled = true; }
@@ -208,7 +207,8 @@
       var nb = el("span"); nb.appendChild(el("b", "", T("rt_notnow"))); no.appendChild(ni); no.appendChild(nb); opts.appendChild(no);
     }
     $("rp-pts").textContent = T("rt_streak").replace("{s}", streak()) + "  ·  " + T("rt_points").replace("{p}", pts());
-    links(e, t);
+    about(t);
+    $("rp-sh").textContent = shareTxt(e, t); shareBtn();
   }
   function extOpts(e, t) {
     var out = [];
@@ -216,52 +216,85 @@
     return out;
   }
 
-  /* ---- calendar and share ---- */
-  function nextDue(e) { var td = today(); var d = e.start > td ? e.start : td; if (e.done.indexOf(d) > -1) d = addDays(d, 1); return d; }
-  function icsEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
-  function when(e) {
-    var tm = ($("rpt").value || "08:00").split(":"), ds = nextDue(e).replace(/-/g, "");
-    var st = new Date(nextDue(e) + "T" + p2(+tm[0]) + ":" + p2(+tm[1]) + ":00"), en = new Date(st.getTime() + 20 * 60000);
-    function f(d) { return ds.slice(0, 0) + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + "T" + p2(d.getHours()) + p2(d.getMinutes()) + "00"; }
-    var left = e.total > 0 ? Math.max(1, e.total - e.done.length) : 0;
-    return { s: f(st), e: f(en), rule: "FREQ=DAILY" + (left ? ";COUNT=" + left : "") };
-  }
-  function links(e, t) {
-    var a = tx(t), w = when(e), title = T("rt_cal_title").replace("{t}", a[0]);
-    $("rp-gcal").href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + w.s + "/" + w.e + "&recur=" + encodeURIComponent("RRULE:" + w.rule) + "&details=" + encodeURIComponent(a[1] + "\nrandomtrainer.com");
-  }
-  function icsFile() {
-    var e = state.list[act], t = byId(e.id), a = tx(t), w = when(e);
-    var txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Random Trainer//EN", "BEGIN:VEVENT", "UID:rt-" + e.id + "-" + e.created + "@randomtrainer.com",
-      "DTSTAMP:" + w.s, "DTSTART:" + w.s, "DTEND:" + w.e, "RRULE:" + w.rule, "SUMMARY:" + icsEsc(T("rt_cal_title").replace("{t}", a[0])),
-      "DESCRIPTION:" + icsEsc(a[1] + "\nrandomtrainer.com"), "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(a[0]), "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-    var b = new Blob([txt], { type: "text/calendar;charset=utf-8" }), u = URL.createObjectURL(b), l = document.createElement("a");
-    l.href = u; l.download = "random-training.ics"; document.body.appendChild(l); l.click();
-    setTimeout(function () { URL.revokeObjectURL(u); l.remove(); }, 1000);
-  }
-  function share() {
-    var e = state.list[act], t = byId(e.id), txt = T("rt_share_txt").replace("{t}", tx(t)[0]), box = $("rp-sh");
-    box.hidden = false; box.textContent = txt;
-    try { if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; } } catch (x) {}
-    try { navigator.clipboard.writeText(txt).then(function () { box.textContent = txt + "  (" + T("rt_copied") + ")"; }, function () {}); } catch (x) {}
+  /* ---- what the training is: description, what you get, tip, careful ---- */
+  function about(t) {
+    var a = tx(t), L = ["rt_g1", "rt_g3", "rt_g7", "rt_g30", "rt_gl"], ul = $("rp-gain"), i;
+    $("rp-try").textContent = a[1]; $("rp-desc").textContent = a[2];
+    ul.innerHTML = "";
+    for (i = 0; i < 5; i++) { var li = el("li"); li.appendChild(el("b", "", T(L[i]))); li.appendChild(el("span", "", a[6 + i])); ul.appendChild(li); }
+    $("rp-prog").textContent = a[5]; $("rp-prow").hidden = !a[5];
+    $("rp-tip").textContent = a[3]; $("rp-warn").textContent = a[4];
+    $("rp-xtra").textContent = t.h === "medium" ? T("rt_extra") : "";
+    $("rp-care").classList.toggle("hi", t.h === "medium");
+    var v = $("rp-vid"), ok = /^https:\/\//.test(t.v || ""); v.innerHTML = ""; v.hidden = !ok;
+    if (ok) { var an = el("a", "", "▶ " + T("rt_video_go")); an.href = t.v; an.target = "_blank"; an.rel = "noopener"; v.appendChild(an); }
   }
 
-  /* ---- my trainings ---- */
+  /* ---- progress visuals: day grid (window), milestone bar (list) ---- */
+  function nextMs(n) { var m = [7, 30, 100, 365, 1000]; for (var i = 0; i < m.length; i++) if (m[i] > n) return m[i]; return n + 100; }
+  function mbar(e) {
+    var n = e.done.length, goal = e.total > 0 ? e.total : nextMs(n);
+    var lab = e.total > 0 ? T("rt_done_of").replace("{d}", n).replace("{t}", e.total) : T("rt_done_open").replace("{d}", n).replace("{m}", goal);
+    var w = el("span", "mb"), tr = el("span", "mbar"), f = el("b");
+    f.style.width = Math.min(100, Math.round(n / goal * 100)) + "%"; tr.appendChild(f);
+    [3, 7, 30, 100].forEach(function (m) { var p = m / goal; if (p >= 0.05 && p < 0.97) { var k = el("i"); k.style.left = (p * 100) + "%"; tr.appendChild(k); } });
+    tr.setAttribute("role", "img"); tr.setAttribute("aria-label", lab);
+    w.appendChild(tr); w.appendChild(el("span", "mbl", lab)); return w;
+  }
+  function drawDays(e) {
+    var box = $("rp-days"), lgd = $("rp-lgd"), n = e.done.length, td = today();
+    var nowOk = !fin(e) && td >= e.start && e.done.indexOf(td) < 0, grid = e.total > 0 && e.total <= 31;
+    box.innerHTML = ""; box.className = ""; if (lgd) lgd.hidden = !grid;
+    if (!grid) { box.appendChild(mbar(e)); return; }
+    box.className = "grid"; box.setAttribute("role", "img"); box.setAttribute("aria-label", T("rt_done_of").replace("{d}", n).replace("{t}", e.total));
+    for (var i = 0; i < e.total; i++) box.appendChild(el("i", i < n ? "done" : (i === n && nowOk ? "now" : ""), String(i + 1)));
+  }
+
+  /* ---- share: link + training name + day + a commitment line ---- */
+  function shareTxt(e, t) {
+    var n = e.done.length, k = fin(e) ? "rt_sh_fin" : e.total === 0 ? "rt_sh_open" : n === 0 ? "rt_sh_new" : "rt_sh_day";
+    return T(k).replace("{t}", function () { return tx(t)[0]; }).replace("{x}", n + 1).replace("{n}", e.total);
+  }
+  function shareBtn() { var b = $("rp-share"); if (b) b.textContent = T(navigator.share ? "rt_share" : "rt_copy"); }
+  function share() {
+    var e = state.list[act], t = e && byId(e.id), b = $("rp-share"); if (!t) return;
+    var txt = shareTxt(e, t);
+    try { if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; } } catch (x) {}
+    try { navigator.clipboard.writeText(txt).then(function () { b.textContent = T("rt_copied"); setTimeout(shareBtn, 2000); }, function () {}); } catch (x) {}
+  }
+
+  /* ---- my trainings: filter + list ---- */
+  function stat(e) { var td = today(); if (fin(e)) return "done"; return (e.start <= td && e.done.indexOf(td) < 0) ? "todo" : "act"; }
   function renderMy() {
-    var box = $("rm-list"); if (!box) return; box.innerHTML = ""; var nfin = 0;
+    var box = $("rm-list"); if (!box) return; box.innerHTML = "";
+    var fb = $("rm-filter"), nfin = 0, c = { all: 0, act: 0, todo: 0, done: 0 };
+    if (fb) fb.hidden = true;
     if (state.err) { box.appendChild(el("p", "desc", T("rt_dberr"))); return; }
     if (!state.loaded) return;
     if (!state.list.length) box.appendChild(el("p", "desc", T("rt_empty")));
-    state.list.map(function (e, k) { return k; }).reverse().forEach(function (k) {   /* newest on top */
-      var e = state.list[k], t = byId(e.id); if (!t) return;
-      var f = fin(e), a = tx(t); if (f) nfin++;
-      var b = el("button", "ch"); b.type = "button"; b.setAttribute("data-k", k);
-      var h = el("span", "chh"); h.appendChild(el("b", "", a[0])); h.appendChild(el("em", "", T(f ? "rt_finished" : "rt_active"))); b.appendChild(h);
-      b.appendChild(el("span", "chs", T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d) + " · " + dayLabel(e)));
-      if (e.total > 0 && e.total <= 31) { var m = el("span", "mdots"); for (var i = 0; i < e.total; i++) m.appendChild(el("i", i < e.done.length ? "done" : "")); b.appendChild(m); }
+    state.list.forEach(function (e) { var s = stat(e); c.all++; if (s === "done") { c.done++; nfin++; } else { c.act++; if (s === "todo") c.todo++; } });
+    if (fb && c.all) {
+      fb.hidden = false; fb.innerHTML = ""; fb.setAttribute("aria-label", T("rt_my"));
+      [["all", T("rt_f_all")], ["act", T("rt_active")], ["todo", T("rt_f_todo")], ["done", T("rt_st_fin")]].forEach(function (f) {
+        var b = el("button", "", f[1] + " " + c[f[0]]); b.type = "button"; b.setAttribute("data-f", f[0]); b.setAttribute("aria-pressed", flt === f[0] ? "true" : "false"); fb.appendChild(b);
+      });
+    }
+    var rank = { todo: 0, act: 1, done: 2 }, shown = 0;
+    state.list.map(function (e, k) { return { k: k, s: stat(e) }; }).sort(function (x, y) { return rank[x.s] - rank[y.s] || y.k - x.k; }).forEach(function (o) {   /* today's to-do first, then active, then finished; newest first */
+      var e = state.list[o.k], t = byId(e.id); if (!t) return;
+      if (flt === "act" && o.s === "done") return;
+      if (flt === "todo" && o.s !== "todo") return;
+      if (flt === "done" && o.s !== "done") return;
+      shown++;
+      var a = tx(t), b = el("button", "ch"); b.type = "button"; b.setAttribute("data-k", o.k);
+      var h = el("span", "chh"); h.appendChild(el("b", "", a[0]));
+      h.appendChild(el("em", o.s === "todo" ? "hot" : "", T(o.s === "done" ? "rt_finished" : o.s === "todo" ? "rt_f_todo" : e.start > today() ? "rt_starts_tm" : "rt_done_today"))); b.appendChild(h);
+      b.appendChild(el("span", "chs", T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d)));
+      b.appendChild(mbar(e));
       b.appendChild(el("span", "chgo", T("rt_open")));   /* visible button: the whole row opens the progress */
       box.appendChild(b);
     });
+    if (c.all && !shown) box.appendChild(el("p", "desc", T("rt_f_none")));
     $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
   }
 
@@ -331,7 +364,7 @@
     var k = -1; state.list.forEach(function (e, i) { if (e.id === cur.id && e.start === start) k = i; });
     if (k < 0) { fail(); return; }
     act = k; badge(); log("accept", state.list[k]); haptic("success");
-    msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); $("rp-sh").hidden = true; renderProg(); show("prog");
+    msg = T(tmr ? "rt_c_tmr" : "rt_c_today"); renderProg(); show("prog");
   }
   /* profile page: a training was accepted on the main page. It is added straight away (starts today, 1 day), no questions */
   function openPending() {
@@ -405,13 +438,12 @@
       dlg.close();   /* closing redraws the list */
     }, function () { b.disabled = false; fail(); });
   });
-  on("rpt", "change", function () { var e = state.list[act]; if (e) links(e, byId(e.id)); });
-  on("rp-ics", "click", function () { haptic("tap"); icsFile(); });
   on("rp-share", "click", function () { haptic("tap"); share(); });
+  on("rm-filter", "click", function (ev) { var b = ev.target.closest("button"); if (!b) return; flt = b.getAttribute("data-f"); haptic("tap"); renderMy(); });
   on("rptomy", "click", function () { msg = ""; if ($("rm-list")) dlg.close(); else location.href = "profile.html"; });
   on("rm-list", "click", function (ev) {
     var b = ev.target.closest(".ch"); if (!b) return;
-    act = +b.getAttribute("data-k"); msg = ""; $("rp-sh").hidden = true; renderProg(); show("prog"); if (!dlg.open) openDlg();
+    act = +b.getAttribute("data-k"); msg = ""; renderProg(); show("prog"); if (!dlg.open) openDlg();
   });
 
   on("rc-tryb", "click", function () {
