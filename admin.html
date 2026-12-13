@@ -33,21 +33,6 @@
   .ad .sec { margin: 26px 0 0; font-size: 1rem; font-weight: 600; }
   .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
-  #pp { display: none; }
-  @media print {
-    @page { margin: 16mm; }
-    body > *:not(#pp) { display: none !important; }
-    body { background: #fff !important; }
-    #pp { display: block; color: #000; background: #fff; font-family: Inter, Arial, sans-serif; }
-    #pp .pg { break-after: page; page-break-after: always; }
-    #pp .pg:last-child { break-after: auto; page-break-after: auto; }
-    #pp .pn { font-size: 11pt; color: #555; margin: 0 0 4pt; }
-    #pp .pt { font-size: 22pt; font-weight: 600; line-height: 1.15; margin: 0 0 6pt; }
-    #pp .pm { font-size: 10.5pt; color: #555; margin: 0 0 14pt; }
-    #pp .pl { font-size: 9.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #555; margin: 10pt 0 2pt; }
-    #pp .pb { font-size: 12.5pt; line-height: 1.45; margin: 0; white-space: pre-wrap; }
-    #pp .pnote { border: 1.5pt solid #000; border-radius: 8pt; height: 55mm; margin-top: 16pt; padding: 8pt 10pt; font-size: 9.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #555; }
-  }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -113,7 +98,7 @@
     </div>
     <p class="err" id="ad-err" role="alert"></p>
     <div id="ad-list"></div>
-    <p class="note">The PDF has one training per page, with space for your notes. It contains the trainings shown now, so use the filter to pick Active only.</p>
+    <p class="note">The PDF downloads straight away: one training per page, with a box for your notes. It contains the trainings shown now, so use the filter to pick Active only.</p>
     <p class="note">Hidden trainings are not rolled on the site. Delete only if nobody uses it, otherwise hide it.</p>
     </div>
   </section>
@@ -184,6 +169,7 @@
   </div>
 </dialog>
 
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (function () {
@@ -246,10 +232,12 @@
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
       var s = document.createElement("span"), x = stats[t.id];
-      s.textContent = t.category + " · " + t.difficulty + (t.active ? "" : " · hidden") + (x ? " · shown " + x.shown + ", accepted " + x.accepted + ", skipped " + x.skipped : "");
+      s.textContent = t.category + " · " + t.difficulty + (t.active ? "" : " · hidden") + untr(t) + (x ? " · shown " + x.shown + ", accepted " + x.accepted + ", skipped " + x.skipped : "");
       d.appendChild(b); d.appendChild(s); row.appendChild(d);
       var bt = document.createElement("div"); bt.className = "b";
-      bt.appendChild(btn("Edit", "qn alt sm", function () { openEd(t); }));
+      bt.appendChild(btn("Edit EN", "qn alt sm", function () { openEd(t, "en"); }));
+      bt.appendChild(btn("Edit ES", "qn alt sm", function () { openEd(t, "es"); }));
+      bt.appendChild(btn("Edit PL", "qn alt sm", function () { openEd(t, "pl"); }));
       bt.appendChild(btn(t.active ? "Hide" : "Show", "qn alt sm", function () { toggle(t); }));
       bt.appendChild(btn("Delete", "qn alt sm", function () { del(t, title); }));
       row.appendChild(bt); box.appendChild(row);
@@ -276,12 +264,12 @@
   }
 
   /* ---- add / edit ---- */
-  function openEd(t) {
+  function openEd(t, lang) {
     editing = t ? t.id : 0; $("ed-err").textContent = "";
     $("ed-h").textContent = t ? "Edit training #" + t.id : "New training";
     $("f-cat").value = t ? t.category : CATS[0]; $("f-lvl").value = t ? t.difficulty : "Easy"; $("f-hz").value = t ? (t.hazard || "none") : "none";
     $("f-ext").value = t ? (t.extend || "") : "3;7;30"; $("f-vid").value = t ? (t.video_url || "") : ""; $("f-act").checked = t ? !!t.active : true;
-    TX = { en: pad(t && t.en), es: pad(t && (t.es || t.en)), pl: pad(t && (t.pl || t.en)) }; curL = "en"; loadLang();
+    TX = { en: pad(t && t.en), es: pad(t && (t.es || t.en)), pl: pad(t && (t.pl || t.en)) }; curL = lang || "en"; loadLang();
     $("ed").showModal();
   }
   $("ad-new").addEventListener("click", function () { openEd(null); });
@@ -521,27 +509,64 @@
     b.addEventListener("click", function () { storeLang(); curL = b.getAttribute("data-l"); loadLang(); });
   });
 
-  $("ad-pdf").addEventListener("click", function () {
-    var L = $("ad-pdfl").value;
-    if (!shown.length) { $("ad-err").textContent = "Nothing to put in the PDF."; return; }
-    $("ad-err").textContent = "";
-    var old = $("pp"); if (old) old.remove();
-    var pp = document.createElement("div"); pp.id = "pp";
-    function add(parent, cls, text) { var d = document.createElement("div"); d.className = cls; d.textContent = text; parent.appendChild(d); return d; }
-    shown.forEach(function (t) {
-      var tx = pad(t[L] && t[L].length ? t[L] : t.en);
-      var pg = document.createElement("div"); pg.className = "pg";
-      add(pg, "pn", "#" + t.id + (t.active ? "" : " (hidden)"));
-      add(pg, "pt", tx[0]);
-      add(pg, "pm", t.category + " · " + t.difficulty + (t.hazard && t.hazard !== "none" ? " · hazard: " + t.hazard : ""));
-      for (var i = 1; i < 11; i++) { if (!tx[i]) continue; add(pg, "pl", PLAB[L][i]); add(pg, "pb", tx[i]); }
-      add(pg, "pnote", PNOTE[L]);
-      pp.appendChild(pg);
+
+  function same(a, b) { a = pad(a); b = pad(b); for (var i = 0; i < 11; i++) if (String(a[i]).trim() !== String(b[i]).trim()) return false; return true; }
+  function untr(t) { return (same(t.es, t.en) ? " · ES not translated" : "") + (same(t.pl, t.en) ? " · PL not translated" : ""); }
+
+  /* ---- real PDF download (one training per page) ---- */
+  var fontCache = null;
+  function b64(buf) { var s = "", u = new Uint8Array(buf), n = 0x8000; for (var i = 0; i < u.length; i += n) s += String.fromCharCode.apply(null, u.subarray(i, i + n)); return btoa(s); }
+  function getFonts() {
+    if (fontCache) return Promise.resolve(fontCache);
+    var base = "https://cdn.jsdelivr.net/npm/dejavu-fonts-ttf@2.37.3/ttf/";
+    return Promise.all(["DejaVuSans.ttf", "DejaVuSans-Bold.ttf"].map(function (f) {
+      return fetch(base + f).then(function (r) { if (!r.ok) throw new Error("font"); return r.arrayBuffer(); });
+    })).then(function (a) { fontCache = [b64(a[0]), b64(a[1])]; return fontCache; });
+  }
+  function buildPdf(JsPDF, regB64, boldB64, items, labs, note) {
+    var doc = new JsPDF({ unit: "pt", format: "a4" });
+    doc.addFileToVFS("DV.ttf", regB64); doc.addFont("DV.ttf", "DV", "normal");
+    doc.addFileToVFS("DVB.ttf", boldB64); doc.addFont("DVB.ttf", "DV", "bold");
+    var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 54, TW = W - 2 * M, y;
+    function put(text, size, bold, gray, gap) {
+      doc.setFont("DV", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(gray, gray, gray);
+      var lh = size * 1.4, lines = doc.splitTextToSize(String(text), TW);
+      lines.forEach(function (ln) { if (y + lh > H - M) { doc.addPage(); y = M; } y += lh; doc.text(ln, M, y); });
+      y += gap;
+    }
+    items.forEach(function (it, n) {
+      if (n) doc.addPage();
+      y = M - 6;
+      put("#" + it.id + (it.hidden ? " (hidden)" : ""), 10, false, 110, 2);
+      put(it.tx[0], 21, true, 0, 4);
+      put(it.meta, 10, false, 110, 10);
+      for (var i = 1; i < 11; i++) {
+        if (!it.tx[i]) continue;
+        put(labs[i].toUpperCase(), 8, true, 110, 1);
+        put(it.tx[i], 12, false, 0, 9);
+      }
+      var bh = 150, by = H - M - bh;
+      if (y < by - 8) {
+        doc.setDrawColor(0); doc.setLineWidth(1.2); doc.roundedRect(M, by, TW, bh, 8, 8);
+        doc.setFont("DV", "bold"); doc.setFontSize(8); doc.setTextColor(110, 110, 110); doc.text(note.toUpperCase(), M + 10, by + 16);
+      }
     });
-    document.body.appendChild(pp);
-    var oldTitle = document.title; document.title = "Random Trainer trainings " + L.toUpperCase();
-    window.onafterprint = function () { document.title = oldTitle; var x = $("pp"); if (x) x.remove(); window.onafterprint = null; };
-    setTimeout(function () { window.print(); }, 50);
+    return doc;
+  }
+  $("ad-pdf").addEventListener("click", function () {
+    var b = this, L = $("ad-pdfl").value, err = $("ad-err"); err.textContent = "";
+    if (!shown.length) { err.textContent = "Nothing to put in the PDF."; return; }
+    if (!window.jspdf) { err.textContent = "Could not load the PDF tool. Reload the page."; return; }
+    var label = b.textContent; b.disabled = true; b.textContent = "Making PDF…";
+    var items = shown.map(function (t) {
+      return { id: t.id, hidden: !t.active, tx: pad(t[L] && t[L].length ? t[L] : t.en), meta: t.category + " · " + t.difficulty + (t.hazard && t.hazard !== "none" ? " · hazard: " + t.hazard : "") };
+    });
+    getFonts().then(function (f) {
+      var doc = buildPdf(window.jspdf.jsPDF, f[0], f[1], items, PLAB[L], PNOTE[L]);
+      doc.save("Random-Trainer-trainings-" + L.toUpperCase() + ".pdf");
+    }).then(function () { b.disabled = false; b.textContent = label; }, function (e) {
+      b.disabled = false; b.textContent = label; err.textContent = "Could not make the PDF. Check your internet and try again."; console.warn(e);
+    });
   });
 })();
 </script>
