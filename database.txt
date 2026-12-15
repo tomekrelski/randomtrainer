@@ -1,0 +1,53 @@
+Random Trainer: database notes (Supabase, public schema)
+Made 15 Dec 2026 from the column list in Supabase. Refresh it when the database changes:
+  Supabase > SQL Editor > run:
+  select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
+This list does not show which names are tables and which are views, and it does not show the
+security rules (RLS) or the functions. "Used by" is taken from the site code.
+
+PEOPLE
+admins            user_id (uuid)
+                  Used by: the is_admin() function (admin check in auth.js and admin.js)
+profiles          id, display_name, contact, lang, adult_confirmed (bool), created_at, admin_seen (bool)
+                  Used by: auth.js (18+ tick), random-training.js, admin.js ("new accounts")
+clients           id, name, phone, email, source, notes, user_id, created_at, seen (bool)
+                  Used by: admin.js (Clients tab)
+
+BOOKING
+booking_requests  id, created_at, status, via, lang, name, contact, likes, kind, inform, pref_date,
+                  part, pref_time, duration, budget_min, budget_max, extra, client_ref
+                  Used by: app.js (questionnaire sends a row), auth.js (count of new), admin.js (Requests tab)
+bookings          id, client_id, client_name, session_date, description, client_feedback, feedback_at,
+                  created_at, client_ref, fb_seen
+                  Used by: admin.js (Sessions tab, income, unpaid); sessions.js through my_sessions()
+booking_private   booking_id, price, paid (bool), method, admin_note
+                  Private part of a session (only for the admin). Used by: admin.js
+
+TRAININGS (free random trainings)
+trainings         id, active (bool), category, difficulty, hazard, extend, video_url, en, es, pl (jsonb), updated_at
+                  Used by: random-training.js (reads), admin.js (Trainings tab)
+enrollments       id, user_id, training_id, start_date, total_days, created_at
+                  Used by: random-training.js (accepted trainings in the profile)
+check_ins         id, enrollment_id, user_id, day, created_at
+                  Used by: random-training.js (days marked as done)
+training_events   id, training_id, event, user_id, created_at
+                  Not used by the current site files.
+
+COUNTERS AND ADMIN OVERVIEW
+site_events       id, created_at, kind, training_id
+                  Anonymous events from the page (random-training.js): shown, skipped, accepted, roll_click...
+click_days        day, kind, n (bigint)
+                  Clicks per day. Used by: admin.js (graph on Overview)
+training_counts   id, shown, accepted, skipped
+                  Used by: admin.js (counts per training)
+training_stats    id, title, category, difficulty, shown, accepted, skipped
+                  Not used by the current site files.
+today_activity    day, display_name, contact, training, created_at
+                  Trainings accepted today. Used by: admin.js ("Today" block)
+
+FUNCTIONS (called with rpc, seen in the code; their code is not in this file)
+is_admin()                          auth.js, admin.js: true if the logged-in person is an admin
+admin_accounts()                    admin.js: list of accounts for "new accounts"
+admin_mark_account_seen(...)        admin.js: marks an account as seen
+my_sessions()                       sessions.js: the logged-in person's live sessions
+save_session_feedback(p_id, p_text) sessions.js: saves the person's feedback on a session

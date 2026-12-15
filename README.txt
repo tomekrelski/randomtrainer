@@ -1,9 +1,30 @@
-Random Trainer: site files
-  index.html           the page (text and structure)
-  style.css            all styles
-  app.js               the site itself: title letters, vibration, EN/ES/PL texts, booking questions
-  random-training.js   the free random trainings (dice, card, progress, calendar, share) and the FAQ filter
-  trainings-data.js    the 100 built-in trainings (backup, until the database is connected)
-  img/                 the two panda pictures
-Upload ALL of these (keep the img folder) to GitHub, replacing the old files.
-After a change, raise the number in "?v=1" in index.html so phones load the new file.
+Random Trainer: site files (randomtrainer.com, GitHub Pages)
+Upload changed files to GitHub (keep the img folder). After a change, raise the ?v= number of
+that file in the HTML page that loads it, so phones load the new version.
+
+PAGES
+  index.html           main page: title, slogan, Book now button + questionnaire, free Random training
+                       button, FAQ, footer, login dialog
+  profile.html         profile page: account, My Random Trainings (points, streak), live sessions
+  privacy.html         privacy policy in EN / ES / PL
+  admin.html           admin panel page (structure only; the code is in admin.js)
+
+CODE
+  app.js               texts in EN / ES / PL, language switch, animated title, FAQ filter, booking
+                       questionnaire, booking prefill
+  random-training.js   free random trainings: roll, skip, accept, progress, points, calendar, share,
+                       anonymous counters
+  trainings-data.js    the built-in trainings (backup, used until the database answers)
+  auth.js              login (email link and Google), 18+ tick, Admin link for admins
+  sessions.js          "Live sessions" and feedback in the profile
+  admin.js             admin panel code: Overview (new accounts, clicks graph, income, unpaid, today),
+                       Requests, Trainings, Clients, Sessions
+
+LOOK
+  style.css            styles for all pages except the admin, which has its own styles inside admin.html
+  img/                 panda pictures and other images
+
+OTHER
+  CNAME                custom domain for GitHub Pages (randomtrainer.com). Do not change.
+  database.txt         notes about the Supabase tables, views and functions
+  README.txt           this file (not used by the site)
