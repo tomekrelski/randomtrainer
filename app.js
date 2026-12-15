@@ -254,8 +254,22 @@
 
   dlg.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".chips")) haptic("tick"); });
   var alt = document.querySelector(".cta i img.alt"); if (alt) document.getElementById("qpanda").src = alt.src;
+  /* logged-in people: prefill name (first name, Google only) and contact (login email). Never overwrites what the person typed. */
+  var fN = document.getElementById("fname"), fC = document.getElementById("fcontact");
+  [fN, fC].forEach(function (f) { f.addEventListener("input", function () { f.dataset.t = "1"; }); });
+  function fill(f, v) {
+    if (!v) { if (f.dataset.p && f.value === f.dataset.p) f.value = ""; delete f.dataset.p; return; }   /* logged out: remove what we filled */
+    if (f.value || f.dataset.t) return;
+    f.value = v; f.dataset.p = v;
+  }
+  function prefill() {
+    var u = window.RT_USER, m = (u && u.user_metadata) || {}, n = "";
+    if (u) n = String(m.given_name || m.full_name || m.name || "").trim().split(/\s+/)[0] || "";
+    fill(fN, n); fill(fC, u && u.email ? u.email : "");
+  }
+  document.addEventListener("rt-auth", prefill);   /* login state became known (also for the #book link from the profile) */
   window.__qrefresh = labels;
-  btn.addEventListener("click", function (e) { e.preventDefault(); if (e.isTrusted && window.RT_TRACK) window.RT_TRACK("book_click"); haptic("tap"); show(0); dlg.showModal(); });
+  btn.addEventListener("click", function (e) { e.preventDefault(); if (e.isTrusted && window.RT_TRACK) window.RT_TRACK("book_click"); haptic("tap"); prefill(); show(0); dlg.showModal(); });
   if (location.hash === "#book") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} btn.click(); }   /* from the profile: open the booking questions */
   document.getElementById("qclose").addEventListener("click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
