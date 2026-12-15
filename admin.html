@@ -85,6 +85,10 @@
       <h2 class="ovh" style="margin-top:0">Needs your attention</h2>
       <div id="ov-att"></div>
       <p class="err" id="ov-err" role="alert"></p>
+      <h2 class="ovh">Income per month</h2>
+      <div id="ov-inc"></div>
+      <h2 class="ovh">Unpaid sessions <span id="ov-unc" style="color:var(--muted);font-weight:400"></span></h2>
+      <div id="ov-unp"></div>
       <h2 class="ovh">Clicks on the main page</h2>
       <div id="ov-clk"></div>
       <div class="fbar" style="margin-top:14px"><select id="ov-gr" aria-label="Graph"><option value="d">Graph: per day (30 days)</option><option value="m">Graph: per month (12 months)</option></select><button class="qn alt sm" type="button" id="ov-refresh">Refresh</button></div>
@@ -374,7 +378,7 @@
       sessions = r.data || [];
       sb.from("booking_private").select("booking_id,price,paid,method,admin_note").then(function (p) {
         priv = {}; if (!p.error && p.data) p.data.forEach(function (x) { priv[x.booking_id] = x; });
-        $("se-err").textContent = ""; drawSessions(); drawClients();
+        $("se-err").textContent = ""; drawSessions(); drawClients(); drawIncome();
       }, function () { $("se-err").textContent = "Could not load prices."; });
     }, function () { $("se-err").textContent = "Could not load sessions."; });
   }
@@ -680,6 +684,47 @@
       box.appendChild(row);
     });
     if (!any) { var p = document.createElement("p"); p.className = "sum"; p.textContent = "Nothing new."; box.appendChild(p); }
+  }
+
+  /* income per month + unpaid list (data comes from sessions + priv, loaded in loadSessions) */
+  function drawIncome() {
+    var box = $("ov-inc"), ub = $("ov-unp"); box.innerHTML = ""; ub.innerHTML = "";
+    var MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], by = {}, np = 0, owed = 0, list = [], first = null, last = today().slice(0, 7);
+    sessions.forEach(function (s) {
+      var k = String(s.session_date).slice(0, 7), o = by[k] || (by[k] = { n: 0, got: 0, owed: 0, me: {} }), p = priv[s.id] || {}, pr = Number(p.price) || 0;
+      o.n++; if (!first || k < first) first = k; if (k > last) last = k;
+      if (pr > 0) { if (p.paid) { o.got += pr; var m = p.method || "Other"; o.me[m] = (o.me[m] || 0) + pr; } else o.owed += pr; } else np++;
+      if (!p.paid) { list.push(s); owed += pr; }
+    });
+    function p(t) { var e = document.createElement("p"); e.className = "sum"; e.textContent = t; return e; }
+    if (!first) { box.appendChild(p("No sessions yet.")); ub.appendChild(p("No unpaid sessions.")); $("ov-unc").textContent = ""; return; }
+    var rows = [], y = Number(first.slice(0, 4)), mo = Number(first.slice(5, 7)), tn = 0, tg = 0, to = 0;
+    for (;;) {
+      var k = y + "-" + ("0" + mo).slice(-2), o = by[k] || { n: 0, got: 0, owed: 0, me: {} };
+      rows.push([MN[mo - 1] + " " + y, o.n, eur(o.got), o.owed ? eur(o.owed) : "–"]); tn += o.n; tg += o.got; to += o.owed;
+      if (k >= last) break; mo++; if (mo > 12) { mo = 1; y++; }
+    }
+    rows.reverse(); rows.push(["Total", tn, eur(tg), to ? eur(to) : "–"]);
+    var tb = document.createElement("table"); tb.className = "ov"; tb.innerHTML = "<tr><th>Month</th><th>Sessions</th><th>Paid</th><th>Unpaid</th></tr>";
+    rows.forEach(function (r, i) {
+      var tr = document.createElement("tr"); if (i === rows.length - 1) tr.style.fontWeight = "600";
+      r.forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }); tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+    var cur = by[today().slice(0, 7)], parts = [];
+    if (cur) METHODS.forEach(function (m) { if (cur.me[m]) parts.push(m + " " + eur(cur.me[m])); });
+    if (parts.length) box.appendChild(p("This month by method: " + parts.join(" · ")));
+    if (np) box.appendChild(p(np + " session" + (np === 1 ? " has" : "s have") + " no price and " + (np === 1 ? "is" : "are") + " not in the money columns."));
+    list.sort(function (a, b) { return String(a.session_date) < String(b.session_date) ? -1 : 1; });
+    $("ov-unc").textContent = list.length ? "(" + list.length + ") · owed " + eur(owed) : "";
+    if (!list.length) { ub.appendChild(p("No unpaid sessions.")); return; }
+    list.forEach(function (s) {
+      var pr = Number((priv[s.id] || {}).price) || 0, row = document.createElement("div"); row.className = "row";
+      var d = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"); d.className = "t";
+      b.textContent = String(s.session_date).slice(0, 10) + "  " + s.client_name; sp.textContent = pr ? eur(pr) : "no price";
+      d.appendChild(b); d.appendChild(sp); row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b"; bt.appendChild(btn("Open", "qn alt sm", function () { openSe(s); })); row.appendChild(bt); ub.appendChild(row);
+    });
   }
 
   function loadClicks() {
