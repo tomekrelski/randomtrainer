@@ -247,7 +247,14 @@
     var lab = e.total > 0 ? T("rt_done_of").replace("{d}", n).replace("{t}", e.total) : T("rt_done_open").replace("{d}", n).replace("{m}", goal);
     var w = el("span", "mb"), tr = el("span", "mbar"), f = el("b");
     f.style.width = Math.min(100, Math.round(n / goal * 100)) + "%"; tr.appendChild(f);
-    [3, 7, 30, 100].forEach(function (m) { var p = m / goal; if (p >= 0.05 && p < 0.97) { var k = el("i"); k.style.left = (p * 100) + "%"; tr.appendChild(k); } });
+    [3, 7, 30, 100].forEach(function (m) {
+      var p = m / goal;
+      if (p >= 0.05 && p < 0.97) {
+        var k = el("i"); k.style.left = (p * 100) + "%"; tr.appendChild(k);
+        var nm = el("em", "", String(m)); nm.style.left = (p * 100) + "%"; nm.setAttribute("aria-hidden", "true"); tr.appendChild(nm);   /* the number under the milestone line */
+        tr.className = "mbar hn";
+      }
+    });
     tr.setAttribute("role", "img"); tr.setAttribute("aria-label", lab);
     w.appendChild(tr); w.appendChild(el("span", "mbl", lab)); return w;
   }
