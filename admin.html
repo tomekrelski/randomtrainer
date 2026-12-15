@@ -89,6 +89,8 @@
       <div id="ov-inc"></div>
       <h2 class="ovh">Unpaid sessions <span id="ov-unc" style="color:var(--muted);font-weight:400"></span></h2>
       <div id="ov-unp"></div>
+      <h2 class="ovh">Today <span id="ov-tdc" style="color:var(--muted);font-weight:400"></span></h2>
+      <div id="ov-td"></div>
       <h2 class="ovh">Clicks on the main page</h2>
       <div id="ov-clk"></div>
       <div class="fbar" style="margin-top:14px"><select id="ov-gr" aria-label="Graph"><option value="d">Graph: per day (30 days)</option><option value="m">Graph: per month (12 months)</option></select><button class="qn alt sm" type="button" id="ov-refresh">Refresh</button></div>
@@ -250,7 +252,7 @@
     if (!s) { out("Log in on the main page first, then open this page again."); return; }
     return sb.rpc("is_admin").then(function (a) {
       if (a.error || a.data !== true) { out("This account has no admin access."); return; }
-      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("ov"); load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); setInterval(function () { loadReq(); loadAccts(); }, 60000);
+      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("ov"); load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); setInterval(function () { loadReq(); loadAccts(); loadToday(); }, 60000);
     });
   }, function () { out("Could not check the login. Please try again."); });
 
@@ -727,6 +729,29 @@
     });
   }
 
+  /* who accepted which training today (view today_activity: day, display_name, contact, training, created_at) */
+  function loadToday() {
+    sb.from("today_activity").select("display_name,contact,training,created_at").order("created_at", { ascending: true }).then(function (r) {
+      var box = $("ov-td"); box.innerHTML = "";
+      function note(t) { var e = document.createElement("p"); e.className = "sum"; e.textContent = t; box.appendChild(e); }
+      if (r.error) { console.warn("today:", r.error.message); $("ov-tdc").textContent = ""; note("Could not load today's activity."); return; }
+      var list = r.data || []; $("ov-tdc").textContent = list.length ? "(" + list.length + ")" : "";
+      if (!list.length) { note("Nobody has accepted a training today yet."); return; }
+      list.forEach(function (x) {
+        var d = new Date(String(x.created_at).replace(" ", "T").replace(/(\.\d{3})\d*/, "$1").replace(/([+-]\d\d)$/, "$1:00")), tm = isNaN(d.getTime()) ? "" : ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+        var c = String(x.contact || "").trim(), digits = c.replace(/[^\d]/g, ""), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), ph = !mail && digits.length >= 9 && /^[+\d\s().-]+$/.test(c);
+        var row = document.createElement("div"), t = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), bt = document.createElement("div");
+        row.className = "row"; t.className = "t"; bt.className = "b";
+        b.textContent = (tm ? tm + "  " : "") + (x.display_name || "Someone"); sp.textContent = "accepted “" + (x.training || "a training") + "”" + (c ? " · " + c : "");
+        t.appendChild(b); t.appendChild(sp); row.appendChild(t);
+        function link(label, href) { var a = document.createElement("a"); a.className = "qn alt sm"; a.textContent = label; a.href = href; a.target = "_blank"; a.rel = "noopener"; bt.appendChild(a); }
+        if (ph) { var num = /^(\+|00)/.test(c) ? digits.replace(/^00/, "") : (digits.length === 9 ? "34" + digits : digits); link("WhatsApp", "https://wa.me/" + num); }
+        if (mail) link("Email", "mailto:" + c);
+        if (bt.children.length) row.appendChild(bt);
+        box.appendChild(row);
+      });
+    }, function () { $("ov-td").textContent = "Could not load today's activity."; });
+  }
   function loadClicks() {
     sb.from("click_days").select("day,kind,n").then(function (r) {
       if (r.error) { console.warn("clicks:", r.error.message); $("ov-err").textContent = "Could not load clicks. Was the step 5 SQL run?"; return; }
@@ -781,7 +806,7 @@
     box.appendChild(svg);
   }
   $("ov-gr").addEventListener("change", drawClicks);
-  $("ov-refresh").addEventListener("click", function () { load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); });
+  $("ov-refresh").addEventListener("click", function () { load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); });
 
   function drawTr() {
     var box = $("ov-tr"); box.innerHTML = "";
