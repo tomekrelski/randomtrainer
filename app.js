@@ -255,7 +255,7 @@
   dlg.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".chips")) haptic("tick"); });
   var alt = document.querySelector(".cta i img.alt"); if (alt) document.getElementById("qpanda").src = alt.src;
   window.__qrefresh = labels;
-  btn.addEventListener("click", function (e) { e.preventDefault(); haptic("tap"); show(0); dlg.showModal(); });
+  btn.addEventListener("click", function (e) { e.preventDefault(); if (e.isTrusted && window.RT_TRACK) window.RT_TRACK("book_click"); haptic("tap"); show(0); dlg.showModal(); });
   if (location.hash === "#book") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} btn.click(); }   /* from the profile: open the booking questions */
   document.getElementById("qclose").addEventListener("click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });

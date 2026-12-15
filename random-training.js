@@ -12,6 +12,16 @@
   var SB_KEY = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";   /* publishable key: safe to be public */
   var LOG_URL = "";     /* paste your Apps Script web app URL here to log progress in a Google Sheet */
   document.documentElement.setAttribute("data-rtlog", LOG_URL ? "1" : "0");
+  /* anonymous counters for the admin: button name and training number only, nothing about the person */
+  function track(kind, id) {
+    if (!(SB_URL && SB_KEY && window.fetch)) return;
+    try {
+      fetch(SB_URL + "/rest/v1/site_events", { method: "POST", keepalive: true,
+        headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ kind: kind, training_id: id || null }) }).catch(function () {});
+    } catch (x) {}
+  }
+  window.RT_TRACK = track;
   var TR = (window.RT_DATA || []).slice();
   var POOL = TR.slice();
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -136,7 +146,7 @@
     if (!POOL.length) { show("roll"); sh.textContent = T("rt_err"); return; }
     show("roll"); clearTimeout(timer);
     var n; do { n = Math.floor(Math.random() * POOL.length); } while (POOL.length > 1 && n === last);
-    last = n; cur = POOL[n]; slot.classList.remove("land"); sh.textContent = "";
+    last = n; cur = POOL[n]; track("shown", cur.id); slot.classList.remove("land"); sh.textContent = "";
     logoLetters.forEach(function (s, i) { lswap(s, i * 60); });
     function done() { renderCard(); show("card"); }
     if (calm) { sh.textContent = tx(cur)[0]; slot.classList.add("land"); timer = setTimeout(done, 500); return; }
@@ -349,8 +359,8 @@
     if (!p || !p.id || Date.now() - p.t > 3600000 || !byId(p.id)) return false;
     location.href = "profile.html"; return true;
   };
-  if (rollBtn) rollBtn.addEventListener("click", function () { haptic("tap"); openDlg(); roll(); });
-  on("rtagain", "click", roll);
+  if (rollBtn) rollBtn.addEventListener("click", function (e) { if (e.isTrusted) track("roll_click"); haptic("tap"); openDlg(); roll(); });
+  on("rtagain", "click", function () { if (cur) track("skipped", cur.id); roll(); });
   on("rmroll", "click", roll);
   on("rtx", "click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
@@ -393,7 +403,7 @@
       if (r.error && r.error.code === "23505") return loadMine().then(added);
       if (r.error || !r.data) { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); return; }
       var e = { dbid: r.data.id, id: p.id, total: 1, done: [], start: start, created: today(), name: state.name, contact: state.contact };
-      state.list.push(e); log("accept", e); added();
+      state.list.push(e); log("accept", e); track("accepted", p.id); added();
     }, function () { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); });
   }
   on("rtgo", "click", function () {

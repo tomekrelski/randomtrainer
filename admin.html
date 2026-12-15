@@ -37,6 +37,18 @@
   .ad .tag.cl { background: #fff; color: #000; border: 2px solid #000; padding: 0 8px; }
   .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
+  .ad .ovh { margin: 26px 0 8px; font-size: 1.1rem; font-weight: 600; }
+  .ad table.ov { border-collapse: collapse; width: 100%; max-width: 520px; font-size: .95rem; }
+  .ad table.ov th, .ad table.ov td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--muted); }
+  .ad table.ov th:first-child, .ad table.ov td:first-child { text-align: left; padding-left: 0; }
+  .ad table.ov th { font-weight: 600; font-size: .82rem; color: var(--muted); }
+  .ad .chart { max-width: 720px; color: var(--ink); }
+  .ad .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .ad .legend { display: flex; gap: 16px; font-size: .85rem; color: var(--muted); margin: 6px 0 0; }
+  .ad .legend i { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--ink); vertical-align: -1px; margin-right: 6px; }
+  .ad .legend i.f { background: var(--ink); }
+  .ad ol.top { margin: 0 0 14px; padding-left: 22px; }
+  .ad ol.top li { margin: 0 0 4px; }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -62,10 +74,24 @@
   <section id="ad-in" hidden>
     <p class="who">Logged in as <b id="ad-mail"></b></p>
     <div class="tabs">
-      <button class="qn sm" type="button" id="tb-rq">Requests</button>
+      <button class="qn sm" type="button" id="tb-ov">Overview</button>
+      <button class="qn alt sm" type="button" id="tb-rq">Requests</button>
       <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
       <button class="qn alt sm" type="button" id="tb-tr">Random trainings</button>
+    </div>
+
+    <div id="tab-ov" hidden>
+      <h2 class="ovh" style="margin-top:0">Needs your attention</h2>
+      <div id="ov-att"></div>
+      <p class="err" id="ov-err" role="alert"></p>
+      <h2 class="ovh">Clicks on the main page</h2>
+      <div id="ov-clk"></div>
+      <div class="fbar" style="margin-top:14px"><select id="ov-gr" aria-label="Graph"><option value="d">Graph: per day (30 days)</option><option value="m">Graph: per month (12 months)</option></select><button class="qn alt sm" type="button" id="ov-refresh">Refresh</button></div>
+      <div class="chart" id="ov-chart"></div>
+      <p class="legend"><span><i class="f"></i>Book now</span><span><i></i>Random training</span></p>
+      <h2 class="ovh">What people choose</h2>
+      <div id="ov-tr"></div>
     </div>
 
     <div id="tab-rq" hidden>
@@ -220,7 +246,7 @@
     if (!s) { out("Log in on the main page first, then open this page again."); return; }
     return sb.rpc("is_admin").then(function (a) {
       if (a.error || a.data !== true) { out("This account has no admin access."); return; }
-      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("se"); load(); loadClients(); loadSessions(); loadReq(); setInterval(loadReq, 60000);
+      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("ov"); load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); setInterval(function () { loadReq(); loadAccts(); }, 60000);
     });
   }, function () { out("Could not check the login. Please try again."); });
 
@@ -230,7 +256,7 @@
     sb.from("trainings").select("id,category,difficulty,hazard,extend,video_url,active,en,es,pl").order("id").then(function (r) {
       if (r.error) { $("ad-err").textContent = "Could not load the trainings."; console.warn(r.error.message); return; }
       list = r.data || []; draw();
-      sb.from("training_stats").select("id,shown,accepted,skipped").then(function (s) {
+      sb.from("training_counts").select("id,shown,accepted,skipped").then(function (s) {
         if (s.error || !s.data) return;
         stats = {}; s.data.forEach(function (x) { stats[x.id] = x; }); draw();
       }, function () {});
@@ -259,6 +285,7 @@
       row.appendChild(bt); box.appendChild(row);
     });
     $("ad-count").textContent = "(" + n + " of " + list.length + ")";
+    drawTr();
   }
   function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); return b; }
   $("ad-q").addEventListener("input", draw); $("ad-st").addEventListener("change", draw);
@@ -323,9 +350,9 @@
 
   /* ================= tabs ================= */
   function setTab(t) {
-    ["rq", "tr", "cl", "se"].forEach(function (x) { $("tab-" + x).hidden = x !== t; $("tb-" + x).className = "qn sm" + (x === t ? "" : " alt"); });
+    ["ov", "rq", "tr", "cl", "se"].forEach(function (x) { $("tab-" + x).hidden = x !== t; $("tb-" + x).className = "qn sm" + (x === t ? "" : " alt"); });
   }
-  ["rq", "tr", "cl", "se"].forEach(function (x) { $("tb-" + x).addEventListener("click", function () { setTab(x); }); });
+  ["ov", "rq", "tr", "cl", "se"].forEach(function (x) { $("tb-" + x).addEventListener("click", function () { setTab(x); }); });
 
   /* ================= clients + sessions ================= */
   var clients = [], sessions = [], priv = {}, METHODS = ["Cash", "Bizum", "Revolut", "Other"], cEd = null, sEd = null;
@@ -336,13 +363,13 @@
   fill($("s-me"), METHODS); var em = document.createElement("option"); em.value = ""; em.textContent = "—"; $("s-me").insertBefore(em, $("s-me").firstChild);
 
   function loadClients() {
-    sb.from("clients").select("id,name,phone,email,source,notes,user_id").order("name").then(function (r) {
+    sb.from("clients").select("id,name,phone,email,source,notes,user_id,seen").order("name").then(function (r) {
       if (r.error) { $("cl-err").textContent = "Could not load clients. Was the SQL for clients run?"; console.warn(r.error.message); return; }
       $("cl-err").textContent = ""; clients = r.data || []; cLoaded = true; drawClients(); fillClientFilter(); drawSessions(); drawReq();
     }, function () { $("cl-err").textContent = "Could not load clients."; });
   }
   function loadSessions() {
-    sb.from("bookings").select("id,client_ref,client_name,session_date,description,client_feedback").order("session_date", { ascending: false }).then(function (r) {
+    sb.from("bookings").select("id,client_ref,client_name,session_date,description,client_feedback,fb_seen").order("session_date", { ascending: false }).then(function (r) {
       if (r.error) { $("se-err").textContent = "Could not load sessions."; console.warn(r.error.message); return; }
       sessions = r.data || [];
       sb.from("booking_private").select("booking_id,price,paid,method,admin_note").then(function (p) {
@@ -366,9 +393,9 @@
       n++;
       var cnt = 0, got = 0, owed = 0;
       sessions.forEach(function (s) { if (s.client_ref !== c.id) return; cnt++; var p = priv[s.id]; if (p && p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); } });
-      var row = document.createElement("div"); row.className = "row";
+      var row = document.createElement("div"); row.className = "row" + (c.seen === false ? " new" : "");
       var d = document.createElement("div"); d.className = "t";
-      var b = document.createElement("b"); b.textContent = c.name;
+      var b = document.createElement("b"); if (c.seen === false) b.appendChild(newTag("NEW")); b.appendChild(document.createTextNode(c.name));
       var s1 = document.createElement("span"); s1.textContent = [c.phone, c.email, c.source].filter(Boolean).join(" · ");
       var s2 = document.createElement("span"); s2.textContent = cnt + " session" + (cnt === 1 ? "" : "s") + " · paid " + eur(got) + (owed ? " · unpaid " + eur(owed) : "") + (c.user_id ? " · account linked ✓" : c.email ? " · not linked yet" : " · no email, cannot link");
       d.appendChild(b); if (s1.textContent) d.appendChild(s1); d.appendChild(s2);
@@ -380,8 +407,10 @@
       bt.appendChild(btn("Edit", "qn alt sm", function () { openCl(c); }));
       bt.appendChild(btn("Delete", "qn alt sm", function () { delCl(c); }));
       row.appendChild(bt); box.appendChild(row);
+      row.addEventListener("click", function () { markClient(c, row); });
     });
     $("cl-count").textContent = "(" + n + " of " + clients.length + ")";
+    tabLabels();
   }
   $("cl-q").addEventListener("input", drawClients);
 
@@ -427,9 +456,9 @@
       if (pf === "paid" && !p.paid) return; if (pf === "unpaid" && p.paid) return; if (pf === "fb" && !s.client_feedback) return;
       if (q && ((s.client_name || "") + " " + (s.description || "")).toLowerCase().indexOf(q) < 0) return;
       n++; if (s.client_feedback) nfb++; if (p.price) { if (p.paid) got += Number(p.price); else owed += Number(p.price); }
-      var row = document.createElement("div"); row.className = "row";
+      var row = document.createElement("div"); row.className = "row" + (fbNew(s) ? " new" : "");
       var d = document.createElement("div"); d.className = "t";
-      var b = document.createElement("b"); b.textContent = s.session_date + "  " + s.client_name;
+      var b = document.createElement("b"); if (fbNew(s)) b.appendChild(newTag("NEW FEEDBACK")); b.appendChild(document.createTextNode(s.session_date + "  " + s.client_name));
       var s1 = document.createElement("span"); s1.textContent = s.description || "(no description)";
       var s2 = document.createElement("span"); s2.textContent = (p.price ? eur(p.price) : "no price") + " · " + (p.paid ? "paid" + (p.method ? " " + p.method : "") : "unpaid") + (s.client_feedback ? " · client wrote feedback" : "") + (p.admin_note ? " · private note" : "");
       d.appendChild(b); d.appendChild(s1); d.appendChild(s2);
@@ -439,6 +468,7 @@
       bt.appendChild(btn("Edit", "qn alt sm", function () { openSe(s); }));
       bt.appendChild(btn("Delete", "qn alt sm", function () { delSe(s); }));
       row.appendChild(bt); box.appendChild(row);
+      row.addEventListener("click", function () { markFb(s, row); });
     });
     $("se-count").textContent = "(" + n + " of " + sessions.length + ")";
     $("se-sum").textContent = "Paid " + eur(got) + " · Unpaid " + eur(owed) + (nfb ? " · With feedback " + nfb : "");
@@ -592,16 +622,150 @@
     });
   });
 
+  /* ================= overview + "new" markers ================= */
+  var clk = [], accts = [];
+  function newTag(t) { var x = document.createElement("span"); x.className = "tag"; x.textContent = t; return x; }
+  function newClients() { return clients.filter(function (c) { return c.seen === false; }); }
+  function fbNew(s) { return !!s.client_feedback && s.client_feedback !== s.fb_seen; }
+  function newFb() { return sessions.filter(fbNew); }
+  function dropTag(row) { row.classList.remove("new"); var t = row.querySelector(".tag"); if (t) t.parentNode.removeChild(t); }
+  function markClient(c, row) {   /* a click on the client = seen */
+    if (c.seen !== false) return;
+    c.seen = true; dropTag(row); tabLabels();
+    sb.from("clients").update({ seen: true }).eq("id", c.id).then(function (r) { if (r.error) console.warn("seen:", r.error.message); }, function () {});
+  }
+  function markFb(s, row) {
+    if (!fbNew(s)) return;
+    s.fb_seen = s.client_feedback; dropTag(row); tabLabels();
+    sb.from("bookings").update({ fb_seen: s.client_feedback }).eq("id", s.id).then(function (r) { if (r.error) console.warn("seen:", r.error.message); }, function () {});
+  }
+  function tabLabels() {
+    var nc = newClients().length, nf = newFb().length, nr = newCount(), na = accts.length, t = nc + nf + nr + na;
+    $("tb-cl").textContent = nc ? "Clients (" + nc + " new)" : "Clients";
+    $("tb-se").textContent = nf ? "Sessions (" + nf + " new)" : "Sessions";
+    $("tb-ov").textContent = t ? "Overview (" + t + " new)" : "Overview";
+    drawAtt();
+  }
+  function loadAccts() {
+    sb.rpc("admin_accounts").then(function (r) {
+      if (r.error) { console.warn("accounts:", r.error.message); $("ov-err").textContent = "Could not load new accounts. Was the step 5 SQL run?"; return; }
+      accts = r.data || []; tabLabels();
+    }, function () {});
+  }
+  function drawAtt() {
+    var box = $("ov-att"); box.innerHTML = "";
+    var items = [[newCount(), "new booking request", "rq"], [newClients().length, "new client", "cl"], [newFb().length, "new session feedback", "se"]], any = false;
+    items.forEach(function (it) {
+      if (!it[0]) return; any = true;
+      var row = document.createElement("div"); row.className = "row";
+      var d = document.createElement("div"); d.className = "t"; var b = document.createElement("b");
+      b.textContent = it[0] + " " + it[1] + (it[0] > 1 && it[2] !== "se" ? "s" : ""); d.appendChild(b); row.appendChild(d);
+      var bt = document.createElement("div"); bt.className = "b";
+      bt.appendChild(btn("Open", "qn alt sm", function () { if (it[2] === "se") { $("se-pd").value = "fb"; $("se-cl").value = "all"; $("se-q").value = ""; drawSessions(); } setTab(it[2]); }));
+      row.appendChild(bt); box.appendChild(row);
+    });
+    accts.forEach(function (a) {
+      any = true;
+      var row = document.createElement("div"); row.className = "row new";
+      var d = document.createElement("div"); d.className = "t";
+      var b = document.createElement("b"); b.appendChild(newTag("NEW ACCOUNT")); b.appendChild(document.createTextNode(a.email || "(no email)"));
+      var s1 = document.createElement("span"); s1.textContent = [a.display_name, "joined " + String(a.created_at || "").slice(0, 10)].filter(Boolean).join(" · ");
+      d.appendChild(b); d.appendChild(s1); row.appendChild(d);
+      row.addEventListener("click", function () {   /* a click on the account = seen */
+        sb.rpc("admin_mark_account_seen", { p_id: a.id }).then(function (r) {
+          if (r.error || r.data !== true) { console.warn("seen:", r.error ? r.error.message : "no permission"); return; }
+          accts = accts.filter(function (x) { return x.id !== a.id; }); tabLabels();
+        }, function () {});
+      });
+      box.appendChild(row);
+    });
+    if (!any) { var p = document.createElement("p"); p.className = "sum"; p.textContent = "Nothing new."; box.appendChild(p); }
+  }
+
+  function loadClicks() {
+    sb.from("click_days").select("day,kind,n").then(function (r) {
+      if (r.error) { console.warn("clicks:", r.error.message); $("ov-err").textContent = "Could not load clicks. Was the step 5 SQL run?"; return; }
+      $("ov-err").textContent = ""; clk = r.data || []; drawClicks();
+    }, function () { $("ov-err").textContent = "Could not load clicks."; });
+  }
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function drawClicks() {
+    var by = {};
+    clk.forEach(function (x) { var k = String(x.day).slice(0, 10), o = by[k] || (by[k] = { b: 0, r: 0 }); o[x.kind === "book_click" ? "b" : "r"] += Number(x.n); });
+    var now = new Date(), days = [], i;
+    for (i = 29; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); days.push(ymd(d)); }
+    function sum(keys, f) { var t = 0; keys.forEach(function (k) { if (by[k]) t += by[k][f]; }); return t; }
+    var month = ymd(now).slice(0, 7), mk = Object.keys(by).filter(function (k) { return k.slice(0, 7) === month; });
+    var box = $("ov-clk"); box.innerHTML = "";
+    var tb = document.createElement("table"); tb.className = "ov";
+    tb.innerHTML = "<tr><th></th><th>Today</th><th>7 days</th><th>This month</th></tr>";
+    [["Book now", "b"], ["Random training", "r"]].forEach(function (x) {
+      var tr = document.createElement("tr"), vals = [x[0], sum(days.slice(-1), x[1]), sum(days.slice(-7), x[1]), sum(mk, x[1])];
+      vals.forEach(function (v) { var td = document.createElement("td"); td.textContent = v; tr.appendChild(td); }); tb.appendChild(tr);
+    });
+    box.appendChild(tb);
+    var per = [], mode = $("ov-gr").value;
+    if (mode === "m") {
+      for (i = 11; i >= 0; i--) {
+        var m = new Date(now.getFullYear(), now.getMonth() - i, 1), key = ymd(m).slice(0, 7), ks = Object.keys(by).filter(function (k) { return k.slice(0, 7) === key; });
+        per.push({ l: key, b: sum(ks, "b"), r: sum(ks, "r") });
+      }
+    } else days.forEach(function (k) { per.push({ l: k.slice(5), b: sum([k], "b"), r: sum([k], "r") }); });
+    drawChart(per);
+  }
+  function svgEl(n, a) { var e = document.createElementNS("http://www.w3.org/2000/svg", n); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function drawChart(per) {
+    var W = 360, H = 190, L = 30, B = 22, T = 10, iw = W - L, ih = H - B - T, max = 1;
+    per.forEach(function (p) { max = Math.max(max, p.b, p.r); });
+    var box = $("ov-chart"); box.innerHTML = "";
+    var svg = svgEl("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Clicks per " + ($("ov-gr").value === "m" ? "month" : "day") });
+    var gw = iw / per.length, bw = Math.max(2, gw * 0.38);
+    svg.appendChild(svgEl("line", { x1: L, y1: T + ih, x2: W, y2: T + ih, stroke: "currentColor", "stroke-width": 1 }));
+    [[0, T + ih], [max, T]].forEach(function (y) { var t = svgEl("text", { x: L - 4, y: y[1] + 3, "text-anchor": "end", "font-size": 10, fill: "currentColor" }); t.textContent = y[0]; svg.appendChild(t); });
+    per.forEach(function (p, i) {
+      var x0 = L + i * gw + gw * 0.1, g = svgEl("g", {});
+      var t = svgEl("title", {}); t.textContent = p.l + ": Book now " + p.b + ", Random training " + p.r; g.appendChild(t);
+      var hb = p.b / max * ih, hr = p.r / max * ih;
+      g.appendChild(svgEl("rect", { x: x0, y: T + ih - hb, width: bw, height: hb, style: "fill:var(--ink)" }));
+      g.appendChild(svgEl("rect", { x: x0 + bw + 1, y: T + ih - hr, width: bw, height: hr, style: "fill:var(--bg);stroke:var(--ink);stroke-width:1.5" }));
+      svg.appendChild(g);
+    });
+    [0, Math.floor((per.length - 1) / 2), per.length - 1].forEach(function (i, k) {
+      var t = svgEl("text", { x: L + i * gw + gw / 2, y: H - 6, "text-anchor": k === 0 ? "start" : k === 2 ? "end" : "middle", "font-size": 10, fill: "currentColor" }); t.textContent = per[i].l; svg.appendChild(t);
+    });
+    box.appendChild(svg);
+  }
+  $("ov-gr").addEventListener("change", drawClicks);
+  $("ov-refresh").addEventListener("click", function () { load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); });
+
+  function drawTr() {
+    var box = $("ov-tr"); box.innerHTML = "";
+    var rows = list.map(function (t) { var x = stats[t.id] || {}; return { t: t, sh: x.shown || 0, ac: x.accepted || 0, sk: x.skipped || 0 }; });
+    var tot = { sh: 0, ac: 0, sk: 0 }; rows.forEach(function (r) { tot.sh += r.sh; tot.ac += r.ac; tot.sk += r.sk; });
+    var p0 = document.createElement("p"); p0.className = "sum"; box.appendChild(p0);
+    if (!tot.sh && !tot.ac && !tot.sk) { p0.textContent = "No data yet. It fills up as people roll trainings on the site."; return; }
+    p0.textContent = "All time: shown " + tot.sh + " · accepted " + tot.ac + " · skipped " + tot.sk;
+    function top(title, f, word) {
+      var h = document.createElement("p"); h.className = "sec"; h.style.marginTop = "6px"; h.textContent = title; box.appendChild(h);
+      var arr = rows.filter(function (r) { return r[f] > 0; }).sort(function (a, b) { return b[f] - a[f]; }).slice(0, 5);
+      if (!arr.length) { var n = document.createElement("p"); n.className = "sum"; n.textContent = "None yet."; box.appendChild(n); return; }
+      var ol = document.createElement("ol"); ol.className = "top";
+      arr.forEach(function (r) { var li = document.createElement("li"); li.textContent = ((r.t.en && r.t.en[0]) || "(no title)") + " · " + r[f] + " " + word + " · shown " + r.sh; ol.appendChild(li); });
+      box.appendChild(ol);
+    }
+    top("Most accepted", "ac", "accepted"); top("Most skipped", "sk", "skipped");
+  }
+
   /* ================= booking requests ================= */
   var reqs = [], pendingReq = null, firstReq = true, cLoaded = false;
   function digits(x) { return String(x || "").replace(/\D/g, ""); }
   function newCount() { return reqs.filter(function (x) { return x.status === "new"; }).length; }
-  function badge() { var n = newCount(); $("tb-rq").textContent = n ? "Requests (" + n + " new)" : "Requests"; document.title = (n ? "(" + n + ") " : "") + "Admin – Random Trainer"; }
+  function badge() { var n = newCount(); $("tb-rq").textContent = n ? "Requests (" + n + " new)" : "Requests"; document.title = (n ? "(" + n + ") " : "") + "Admin – Random Trainer"; tabLabels(); }
   function loadReq() {
     sb.from("booking_requests").select("*").order("created_at", { ascending: false }).then(function (r) {
       if (r.error) { $("rq-err").textContent = "Could not load requests. Was the SQL for requests run?"; console.warn(r.error.message); return; }
       $("rq-err").textContent = ""; reqs = r.data || []; drawReq(); badge();
-      if (firstReq) { firstReq = false; if (newCount() > 0) setTab("rq"); }
+      firstReq = false;
     }, function () { $("rq-err").textContent = "Could not load requests."; });
   }
   function matchClient(q) {
@@ -675,7 +839,7 @@
     var c = matchClient(q), pre = { date: q.pref_date, note: reqSummary(q), reqId: q.id };
     if (c) { openSe(null, c.id, pre); return; }
     var ct = (q.contact || "").trim(), mail = ct.indexOf("@") > 0;
-    sb.from("clients").insert({ name: q.name, phone: ct && !mail ? ct : "", email: mail ? ct : "", source: "Website", notes: "" }).select("id,name,phone,email,source,notes,user_id").then(function (r) {
+    sb.from("clients").insert({ name: q.name, phone: ct && !mail ? ct : "", email: mail ? ct : "", source: "Website", notes: "" }).select("id,name,phone,email,source,notes,user_id,seen").then(function (r) {
       if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not create the client."; return; }
       clients.push(r.data[0]); drawClients(); fillClientFilter(); drawReq(); openSe(null, r.data[0].id, pre);
     }, function () { $("rq-err").textContent = "Could not create the client."; });
