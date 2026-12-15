@@ -117,7 +117,15 @@
     openLogin(false);
   });
   var pl = $("pf-login"); if (pl) pl.addEventListener("click", function () { openLogin(false); });
-  var po = $("pf-logout"); if (po) po.addEventListener("click", function () { sb.auth.signOut(); });
+  /* Log out on this device even when the server answers 403 (seen in Safari) */
+  function doLogout() {
+    var done = function () {
+      try { Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (x) {}
+      location.reload();
+    };
+    sb.auth.signOut({ scope: "local" }).then(done, done);
+  }
+  var po = $("pf-logout"); if (po) po.addEventListener("click", doLogout);
   $("lg-x").addEventListener("click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
 
@@ -152,7 +160,7 @@
             function () { $("lg-err").textContent = t("e_goog"); gb.disabled = false; });
   });
 
-  $("lg-out").addEventListener("click", function () { sb.auth.signOut().then(function () { dlg.close(); }); });
+  $("lg-out").addEventListener("click", doLogout);
 
   sb.auth.getSession().then(function (r) { user = r.data && r.data.session ? r.data.session.user : null; }, function () {})
     .then(function () { ready = true; paint(); markAdult(user); });
