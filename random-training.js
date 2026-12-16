@@ -26,7 +26,7 @@
   var POOL = TR.slice();
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cur = null, last = -1, act = -1, view = "roll", timer = null, msg = "", flt = "all";
-  var state = { list: [], name: "", contact: "", loaded: false, err: false };   /* progress lives in the account (Supabase) */
+  var state = { list: [], pl: {}, name: "", contact: "", loaded: false, err: false };   /* progress lives in the account (Supabase) */
 
   function p2(n) { return (n < 10 ? "0" : "") + n; }
   function ymd(d) { return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()); }
@@ -36,13 +36,23 @@
   function tx(t) { return t[lg()] || t.en; }
   function byId(id) { for (var i = 0; i < TR.length; i++) if (TR[i].id === id) return TR[i]; return null; }
   function fin(e) { return e.total > 0 && e.done.length >= e.total; }
-  function pts() { var n = 0; state.list.forEach(function (e) { n += e.done.length * 10; }); return n; }
+  /* points and streak come from points_log (one row per training per day); deleting a training does not touch them */
+  function pts() { var n = 0; Object.keys(state.pl).forEach(function (k) { n += state.pl[k]; }); return n; }
+  function addPoint(e, td) {   /* saves 10 points for this training on this day; the promise gives true when it worked */
+    var c = sb(), id = uid(), k = td + "|" + e.id;
+    if (state.pl[k]) return Promise.resolve(true);
+    if (!c || !id) return Promise.resolve(false);
+    return c.from("points_log").insert({ user_id: id, day: td, training_id: e.id, points: 10 }).then(function (r) {
+      if (r.error && r.error.code !== "23505") return false;   /* 23505 = this day and training were already counted */
+      state.pl[k] = 10; return true;
+    }, function () { return false; });
+  }
   function streak() {
-    var set = {}; state.list.forEach(function (e) { e.done.forEach(function (d) { set[d] = 1; }); });
+    var set = {}; Object.keys(state.pl).forEach(function (k) { set[k.split("|")[0]] = 1; });
     var d = today(); if (!set[d]) d = addDays(d, -1);
     var n = 0; while (set[d]) { n++; d = addDays(d, -1); } return n;
   }
-  function badge() { var b = $("rtbdg"); if (!b) return; b.hidden = !state.list.length; b.textContent = pts() + " " + T("rt_pts"); }
+  function badge() { var b = $("rtbdg"); if (!b) return; b.hidden = !state.list.length && !pts(); b.textContent = pts() + " " + T("rt_pts"); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   /* ---- Google Sheet as database ---- */
@@ -295,9 +305,9 @@
 
   /* ---- row buttons (Done today, Delete) and selecting several trainings, profile page ---- */
   var NX = {
-    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings? Their progress will be lost.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later." },
-    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos? Se perderá su progreso.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior." },
-    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n})? Ich postęp zostanie utracony.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później." }
+    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later." },
+    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior." },
+    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później." }
   };
   function X(k) { var l = lg(); return (NX[l] && NX[l][k]) || NX.en[k]; }
   var sel = {}, vis = [];   /* sel: ticked trainings by database id; vis: the rows shown now */
@@ -311,7 +321,7 @@
     return c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
       if (r.error && r.error.code !== "23505") return false;
       if (e.done.indexOf(td) < 0) e.done.push(td);
-      log("done", e); return true;
+      return addPoint(e, td).then(function (ok) { log("done", e); return ok; });
     }, function () { return false; });
   }
   function doneRows(list) {
@@ -408,9 +418,12 @@
     var c = sb(), id = uid(); if (!c || !id) return Promise.resolve();
     return Promise.all([
       c.from("enrollments").select("id,training_id,start_date,total_days,created_at,check_ins(day)").eq("user_id", id).order("created_at", { ascending: true }),
-      c.from("profiles").select("display_name,contact").eq("id", id).maybeSingle()
+      c.from("profiles").select("display_name,contact").eq("id", id).maybeSingle(),
+      c.from("points_log").select("day,training_id,points").eq("user_id", id)
     ]).then(function (rs) {
-      var er = rs[0], pr = rs[1];
+      var er = rs[0], pr = rs[1], pl = rs[2];
+      state.pl = {};
+      if (pl && !pl.error) (pl.data || []).forEach(function (x) { state.pl[String(x.day).slice(0, 10) + "|" + x.training_id] = x.points || 10; });
       if (er.error) { state.err = true; return; }
       state.err = false; state.loaded = true;
       if (pr && pr.data) { state.name = pr.data.display_name || ""; state.contact = pr.data.contact || ""; }
@@ -424,7 +437,7 @@
   }
   document.addEventListener("rt-auth", function () {
     if (window.RT_USER) Promise.all([loadMine(), trReady]).then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); } });
-    else { state.list = []; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
+    else { state.list = []; state.pl = {}; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
   });
 
   /* ---- events ---- */
@@ -511,10 +524,14 @@
     b.disabled = true;
     c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
       if (r.error && r.error.code !== "23505") { fail(); renderProg(); return; }
-      e.done.push(td); badge(); log("done", e); haptic("success");
-      var n = e.done.length;
-      msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
-      renderProg();
+      if (e.done.indexOf(td) < 0) e.done.push(td);
+      return addPoint(e, td).then(function (ok) {
+        if (!ok) fail();
+        badge(); log("done", e); haptic("success");
+        var n = e.done.length;
+        msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
+        renderProg();
+      });
     }, function () { fail(); renderProg(); });
   });
   on("rp-opts", "change", function (ev) {

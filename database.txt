@@ -1,5 +1,5 @@
 Random Trainer: database notes (Supabase, public schema)
-Made 15 Dec 2026, profiles updated 16 Dec 2026 from the column list in Supabase. Refresh it when the database changes:
+Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -31,6 +31,10 @@ enrollments       id, user_id, training_id, start_date, total_days, created_at
                   Used by: random-training.js (accepted trainings in the profile)
 check_ins         id, enrollment_id, user_id, day, created_at
                   Used by: random-training.js (days marked as done)
+points_log        id, user_id, day (date), training_id, points (10), created_at
+                  One row per training per day done. Unique on user_id + day + training_id. Deleting a training
+                  does NOT delete these rows (no delete rule for users). Panda points and streak are counted from here.
+                  Created by step9-points.sql (16 Dec 2026). Used by: random-training.js. Later: admin.js (users view)
 training_events   id, training_id, event, user_id, created_at
                   Not used by the current site files.
 
