@@ -502,3 +502,14 @@
     .free { margin-top: clamp(20px, 3vh, 56px); padding-top: 18px; }
     .fbtns { margin-top: 20px; }
   }
+
+  /* belts in the profile (like Taekwondo WTF) */
+  .pf .belt { display: flex; align-items: center; gap: 16px; border: 2px solid var(--ink); border-radius: 18px; padding: 14px 16px; margin: 0 0 16px; }
+  .pf .belt[hidden] { display: none; }
+  .pf .bband { flex: none; position: relative; width: 76px; height: 22px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 6px; background: var(--bc, #fff); }
+  .pf .bband::after { content: ""; position: absolute; left: 50%; top: -7px; bottom: -7px; width: 12px; margin-left: -6px; box-sizing: border-box; background: var(--bc, #fff); border: 2px solid var(--ink); border-radius: 4px; }
+  .pf .bband[data-k="5"]::after { border-color: #8a8a8a; }
+  .pf .binfo { flex: 1; min-width: 0; }
+  .pf .binfo .lbl { display: block; font-size: .8rem; color: var(--muted); }
+  .pf .binfo b { display: block; font-size: 1.25rem; line-height: 1.2; }
+  .pf .binfo .mbar { margin-top: 10px; }

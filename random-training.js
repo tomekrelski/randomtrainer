@@ -47,6 +47,40 @@
       state.pl[k] = 10; return true;
     }, function () { return false; });
   }
+  /* ---- belts (like Taekwondo WTF): from the total Panda points, they never go down ---- */
+  var BELTS = [
+    { min: 0, col: "#ffffff", n: { en: "White belt", es: "Cintur\u00f3n blanco", pl: "Bia\u0142y pas" } },
+    { min: 500, col: "#f5c400", n: { en: "Yellow belt", es: "Cintur\u00f3n amarillo", pl: "\u017b\u00f3\u0142ty pas" } },
+    { min: 1500, col: "#1a8f3c", n: { en: "Green belt", es: "Cintur\u00f3n verde", pl: "Zielony pas" } },
+    { min: 3000, col: "#1f5fd1", n: { en: "Blue belt", es: "Cintur\u00f3n azul", pl: "Niebieski pas" } },
+    { min: 5000, col: "#d62828", n: { en: "Red belt", es: "Cintur\u00f3n rojo", pl: "Czerwony pas" } },
+    { min: 7800, col: "#000000", n: { en: "Black belt", es: "Cintur\u00f3n negro", pl: "Czarny pas" } }
+  ];
+  var BT = {
+    en: { lbl: "Belt", to: "{p} / {n} points to {b}", top: "Black belt. Master!", up: "New belt: {b}! Well done, Panda!" },
+    es: { lbl: "Cintur\u00f3n", to: "{p} / {n} puntos para {b}", top: "Cintur\u00f3n negro. \u00a1Maestro!", up: "\u00a1Nuevo cintur\u00f3n: {b}! \u00a1Bien hecho, Panda!" },
+    pl: { lbl: "Pas", to: "{p} / {n} pkt do: {b}", top: "Czarny pas. Mistrz!", up: "Nowy pas: {b}! Brawo, Panda!" }
+  };
+  function B(k) { return (BT[lg()] || BT.en)[k]; }
+  function beltIdx(p) { var k = 0; BELTS.forEach(function (b, i) { if (p >= b.min) k = i; }); return k; }
+  function beltName(i) { return BELTS[i].n[lg()] || BELTS[i].n.en; }
+  function beltUp(b0) {   /* text for a new belt reached since b0, or empty */
+    var b1 = beltIdx(pts()); return b1 > b0 ? B("up").replace("{b}", beltName(b1)) : "";
+  }
+  function drawBelt() {   /* the belt box in the profile, under the three numbers */
+    var bx = $("rm-belt"); if (!bx) return;
+    var p = pts(), i = beltIdx(p), nx = BELTS[i + 1];
+    bx.hidden = false; bx.innerHTML = "";
+    var band = el("span", "bband"); band.style.setProperty("--bc", BELTS[i].col); band.setAttribute("data-k", i); bx.appendChild(band);
+    var info = el("div", "binfo");
+    info.appendChild(el("span", "lbl", B("lbl"))); info.appendChild(el("b", "", beltName(i)));
+    if (nx) {
+      var span = nx.min - BELTS[i].min, got = p - BELTS[i].min;
+      var tr = el("span", "mbar"), f = el("b"); f.style.width = Math.max(0, Math.min(100, Math.round(got / span * 100))) + "%"; tr.appendChild(f); info.appendChild(tr);
+      info.appendChild(el("span", "mbl", B("to").replace("{p}", p).replace("{n}", nx.min).replace("{b}", beltName(i + 1))));
+    } else info.appendChild(el("span", "mbl", B("top")));
+    bx.appendChild(info);
+  }
   function streak() {
     var set = {}; Object.keys(state.pl).forEach(function (k) { set[k.split("|")[0]] = 1; });
     var d = today(); if (!set[d]) d = addDays(d, -1);
@@ -328,10 +362,11 @@
     var pm = $("pf-msg"), pe = $("pf-err"); if (pe) pe.textContent = ""; if (pm) pm.textContent = "";
     list = list.filter(canDone);
     if (!list.length) { if (pm) pm.textContent = X("none"); return; }
+    var b0 = beltIdx(pts());
     Promise.all(list.map(markDone)).then(function (rs) {
       var ok = rs.filter(Boolean).length;
       if (ok < list.length) fail();
-      if (ok) { badge(); haptic("success"); if (pm) pm.textContent = list.length === 1 ? cheer(list[0]) : X("did").replace("{n}", ok); }
+      if (ok) { badge(); haptic("success"); if (pm) pm.textContent = (beltUp(b0) + " " + (list.length === 1 ? cheer(list[0]) : X("did").replace("{n}", ok))).trim(); }
       sel = {}; renderMy();
     });
   }
@@ -416,7 +451,7 @@
       box.appendChild(row);
     });
     if (c.all && !shown) box.appendChild(el("p", "desc", T("rt_f_none")));
-    $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
+    drawBelt(); $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
     drawBar();
   }
 
@@ -532,6 +567,7 @@
     if (!e || fin(e) || td < e.start || e.done.indexOf(td) > -1) return;
     if (!c || !id) { fail(); return; }
     b.disabled = true;
+    var b0 = beltIdx(pts());
     c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
       if (r.error && r.error.code !== "23505") { fail(); renderProg(); return; }
       if (e.done.indexOf(td) < 0) e.done.push(td);
@@ -540,6 +576,7 @@
         badge(); log("done", e); haptic("success");
         var n = e.done.length;
         msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
+        msg = (beltUp(b0) + " " + msg).trim();
         renderProg();
       });
     }, function () { fail(); renderProg(); });
