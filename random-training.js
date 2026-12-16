@@ -292,8 +292,71 @@
 
   /* ---- my trainings: filter + list ---- */
   function stat(e) { var td = today(); if (fin(e)) return "done"; return (e.start <= td && e.done.indexOf(td) < 0) ? "todo" : "act"; }
+
+  /* ---- row buttons (Done today, Delete) and selecting several trainings, profile page ---- */
+  var NX = {
+    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings? Their progress will be lost.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later." },
+    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos? Se perderá su progreso.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior." },
+    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n})? Ich postęp zostanie utracony.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później." }
+  };
+  function X(k) { var l = lg(); return (NX[l] && NX[l][k]) || NX.en[k]; }
+  var sel = {}, vis = [];   /* sel: ticked trainings by database id; vis: the rows shown now */
+  function selIds() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
+  function eByDb(id) { for (var i = 0; i < state.list.length; i++) if (String(state.list[i].dbid) === String(id)) return state.list[i]; return null; }
+  function canDone(e) { var td = today(); return !fin(e) && td >= e.start && e.done.indexOf(td) < 0; }
+  function cheer(e) { var n = e.done.length; return fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n); }
+  function markDone(e) {   /* saves today's check-in; the promise gives true when it worked */
+    var c = sb(), id = uid(), td = today();
+    if (!c || !id) return Promise.resolve(false);
+    return c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
+      if (r.error && r.error.code !== "23505") return false;
+      if (e.done.indexOf(td) < 0) e.done.push(td);
+      log("done", e); return true;
+    }, function () { return false; });
+  }
+  function doneRows(list) {
+    var pm = $("pf-msg"), pe = $("pf-err"); if (pe) pe.textContent = ""; if (pm) pm.textContent = "";
+    list = list.filter(canDone);
+    if (!list.length) { if (pm) pm.textContent = X("none"); return; }
+    Promise.all(list.map(markDone)).then(function (rs) {
+      var ok = rs.filter(Boolean).length;
+      if (ok < list.length) fail();
+      if (ok) { badge(); haptic("success"); if (pm) pm.textContent = list.length === 1 ? cheer(list[0]) : X("did").replace("{n}", ok); }
+      sel = {}; renderMy();
+    });
+  }
+  function deleteRows(list) {
+    var c = sb(), id = uid(), pm = $("pf-msg"), pe = $("pf-err");
+    if (!list.length || !c || !id) return;
+    if (!window.confirm(list.length === 1 ? T("rt_del_q") : X("delq").replace("{n}", list.length))) return;
+    if (pe) pe.textContent = ""; if (pm) pm.textContent = "";
+    var ids = list.map(function (e) { return e.dbid; });
+    c.from("check_ins").delete().in("enrollment_id", ids).then(function () {
+      return c.from("enrollments").delete().in("id", ids).select("id");
+    }).then(function (r) {
+      if (r.error || !r.data || !r.data.length) { fail(); renderMy(); return; }
+      var gone = {}; r.data.forEach(function (x) { gone[x.id] = true; });
+      state.list = state.list.filter(function (e) { return !gone[e.dbid]; });
+      act = -1; sel = {}; badge(); haptic("success");
+      if (r.data.length < ids.length) fail();
+      renderMy();
+    }, function () { fail(); renderMy(); });
+  }
+  function drawBar() {   /* the bar at the bottom: shown when at least one training is ticked */
+    var bar = $("rm-bar"), box = $("rm-list"); if (!bar) return;
+    var ids = selIds().filter(function (id) { return eByDb(id); }), n = ids.length;
+    if (box) box.classList.toggle("selmode", n > 0);
+    bar.hidden = n === 0; bar.innerHTML = "";
+    if (!n) return;
+    var ok = ids.map(eByDb).filter(canDone).length;
+    bar.appendChild(el("span", "selc", X("n").replace("{n}", n)));
+    [["all", "alt2", X("all")], ["done", "gdone", T("rt_done") + " (" + ok + ")"], ["del", "gdel", X("del") + " (" + n + ")"], ["cancel", "alt2", X("cancel")]].forEach(function (d) {
+      var b = el("button", d[1], d[2]); b.type = "button"; b.setAttribute("data-a", d[0]); if (d[0] === "done" && !ok) b.disabled = true; bar.appendChild(b);
+    });
+  }
   function renderMy() {
-    var box = $("rm-list"); if (!box) return; box.innerHTML = "";
+    var box = $("rm-list"); if (!box) return; box.innerHTML = ""; vis = [];
+    var bar0 = $("rm-bar"); if (bar0) bar0.hidden = true; box.classList.remove("selmode");
     var fb = $("rm-filter"), nfin = 0, c = { all: 0, act: 0, todo: 0, done: 0 };
     if (fb) fb.hidden = true;
     if (state.err) { box.appendChild(el("p", "desc", T("rt_dberr"))); return; }
@@ -312,17 +375,29 @@
       if (flt === "act" && o.s === "done") return;
       if (flt === "todo" && o.s !== "todo") return;
       if (flt === "done" && o.s !== "done") return;
-      shown++;
-      var a = tx(t), b = el("button", "ch"); b.type = "button"; b.setAttribute("data-k", o.k);
+      shown++; vis.push(e.dbid);
+      var a = tx(t), row = el("div", "chrow"), lab = el("label", "chsel"), cb = el("input"), main = el("div", "chmain");
+      cb.type = "checkbox"; cb.setAttribute("data-id", e.dbid); cb.checked = !!sel[e.dbid]; cb.setAttribute("aria-label", X("pick") + ": " + a[0]);
+      lab.appendChild(cb); row.appendChild(lab); if (sel[e.dbid]) row.classList.add("on");
+      var b = el("button", "ch"); b.type = "button"; b.setAttribute("data-k", o.k);
       var h = el("span", "chh"); h.appendChild(el("b", "", a[0]));
       h.appendChild(el("em", o.s === "todo" ? "hot" : "", T(o.s === "done" ? "rt_finished" : o.s === "todo" ? "rt_f_todo" : e.start > today() ? "rt_starts_tm" : "rt_done_today"))); b.appendChild(h);
       b.appendChild(el("span", "chs", T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d)));
       b.appendChild(mbar(e));
       b.appendChild(el("span", "chgo", T("rt_open")));   /* visible button: the whole row opens the progress */
-      box.appendChild(b);
+      main.appendChild(b);
+      var ac = el("div", "chact"), tdy = today();   /* green Done today and red Delete under Open progress */
+      if (!fin(e)) {
+        var bd = el("button", "chdone", T(e.start > tdy ? "rt_starts_tm" : e.done.indexOf(tdy) > -1 ? "rt_done_today" : "rt_done"));
+        bd.type = "button"; bd.setAttribute("data-id", e.dbid); bd.disabled = !canDone(e); ac.appendChild(bd);
+      }
+      var bx = el("button", "chdel", X("del")); bx.type = "button"; bx.setAttribute("data-id", e.dbid); ac.appendChild(bx);
+      main.appendChild(ac); row.appendChild(main);
+      box.appendChild(row);
     });
     if (c.all && !shown) box.appendChild(el("p", "desc", T("rt_f_none")));
     $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
+    drawBar();
   }
 
   /* ---- progress in the account: enrollments + check_ins ---- */
@@ -476,7 +551,26 @@
   });
   on("rm-filter", "click", function (ev) { var b = ev.target.closest("button"); if (!b) return; flt = b.getAttribute("data-f"); haptic("tap"); renderMy(); });
   on("rptomy", "click", function () { msg = ""; if ($("rm-list")) dlg.close(); else location.href = "profile.html"; });
+  on("rm-list", "change", function (ev) {   /* tick or untick a training */
+    var cb = ev.target; if (!cb || cb.type !== "checkbox") return;
+    sel[cb.getAttribute("data-id")] = cb.checked; haptic("tap");
+    var rw = cb.closest(".chrow"); if (rw) rw.classList.toggle("on", cb.checked);
+    drawBar();
+  });
+  on("rm-bar", "click", function (ev) {
+    var b = ev.target.closest("button"); if (!b || b.disabled) return;
+    var a = b.getAttribute("data-a"), rows = selIds().map(eByDb).filter(Boolean);
+    haptic("tap");
+    if (a === "all") { vis.forEach(function (id) { sel[id] = true; }); renderMy(); }
+    else if (a === "cancel") { sel = {}; renderMy(); }
+    else if (a === "done") doneRows(rows);
+    else if (a === "del") deleteRows(rows);
+  });
   on("rm-list", "click", function (ev) {
+    var t0 = ev.target, bd = t0.closest(".chdone"), bx = t0.closest(".chdel");
+    if (bd) { var e1 = eByDb(bd.getAttribute("data-id")); if (e1) { haptic("tap"); doneRows([e1]); } return; }
+    if (bx) { var e2 = eByDb(bx.getAttribute("data-id")); if (e2) deleteRows([e2]); return; }
+    if (t0.closest(".chsel")) return;
     var b = ev.target.closest(".ch"); if (!b) return;
     act = +b.getAttribute("data-k"); msg = ""; renderProg(); show("prog"); if (!dlg.open) openDlg();
   });

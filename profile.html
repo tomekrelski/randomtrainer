@@ -18,7 +18,26 @@
   #dt .err { margin: 10px 0 0; min-height: 0; }
   #dt .err:empty { display: none; }
   #dt .qnav { margin-top: 18px; gap: 10px; }
-  #pf-det { margin-top: 12px; }
+  #pf-acct { flex-wrap: wrap; }
+  #pf-acct .acci { flex: 1 1 220px; min-width: 0; }
+  #pf-acct .accd { margin-top: 10px; }
+  #pf-acct .accb { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pf .chrow { display: flex; gap: 14px; align-items: flex-start; border: 2px solid var(--ink); border-radius: 18px; padding: 12px 16px; margin: 0 0 10px; }
+  .pf .chrow.on { background: #f2f2f2; }
+  .pf .chsel { flex: none; padding-top: 2px; cursor: pointer; }
+  .pf .chsel input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .pf .chmain { flex: 1; min-width: 0; }
+  .pf .chrow .ch { border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
+  .pf .chrow .ch:hover { background: none; }
+  .pf .chact { display: flex; gap: 10px; margin-top: 10px; }
+  .pf .chact button, .pf .selbar button { flex: 1 1 auto; font: inherit; font-weight: 600; font-size: .95rem; color: #fff; border: 2px solid; border-radius: 999px; padding: 10px 14px; cursor: pointer; }
+  .pf .chdone, .pf .gdone { background: #1a8f3c; border-color: #1a8f3c; }
+  .pf .chdel, .pf .gdel { background: #d62828; border-color: #d62828; }
+  .pf .chact button:disabled, .pf .selbar button:disabled { opacity: .4; cursor: default; }
+  .pf .selmode .chact { display: none; }
+  .pf .selbar { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--bg); border: 2px solid var(--ink); border-radius: 18px; padding: 10px 12px; margin: 10px 0 0; z-index: 5; }
+  .pf .selbar .selc { flex: 1 1 100%; font-weight: 600; font-size: .9rem; }
+  .pf .selbar .alt2 { color: var(--ink); background: var(--bg); border-color: var(--ink); }
 </style>
 <script>document.documentElement.className += " js";</script>
 </head>
@@ -39,21 +58,21 @@
   </section>
 
   <section id="pf-in" hidden>
-    <div class="acct">
-      <div><span class="lbl" data-i18n="pf_acct">Account</span><b id="pf-mail"></b></div>
-      <button class="qn alt" id="pf-logout" type="button" data-i18n="pf_logout">Log out</button>
+    <div class="acct" id="pf-acct">
+      <div class="acci">
+        <div><span class="lbl" data-i18n="pf_acct">Account</span><b id="pf-mail"></b></div>
+        <div class="accd"><span class="lbl" id="dt-lbl">Your details</span><b id="dt-sum"></b></div>
+      </div>
+      <div class="accb"><button class="qn alt" id="dt-open" type="button">My details</button><button class="qn alt" id="pf-logout" type="button" data-i18n="pf_logout">Log out</button></div>
     </div>
     <p class="pfa" id="pf-admin" style="display:none"><a class="qn" href="admin.html">Admin panel</a></p>
-    <div class="acct" id="pf-det">
-      <div><span class="lbl" id="dt-lbl">Your details</span><b id="dt-sum"></b></div>
-      <button class="qn alt" id="dt-open" type="button">My details</button>
-    </div>
     <h2 class="pfh" data-i18n="rt_my">My Random Trainings</h2>
     <div class="stats"><div class="stat"><b id="rm-pts">0</b><span data-i18n="rt_st_pts">Panda points</span></div><div class="stat"><b id="rm-str">0</b><span data-i18n="rt_st_streak">Day streak</span></div><div class="stat"><b id="rm-fin">0</b><span data-i18n="rt_st_fin">Finished</span></div></div>
     <p class="note" id="pf-msg" aria-live="polite"></p>
     <p class="err" id="pf-err" role="alert"></p>
     <div class="pff" id="rm-filter" role="group" hidden></div>
     <div id="rm-list"></div>
+    <div class="selbar" id="rm-bar" hidden></div>
     <p class="pfa"><a class="qn" href="index.html#roll" data-i18n="rt_new">Roll a new training</a></p>
     <p class="note" data-i18n="rt_saved">Saved on this device.</p>
 
@@ -165,7 +184,7 @@
 
 <script src="trainings-data.js?v=1"></script>
 <script src="app.js?v=14"></script>
-<script src="random-training.js?v=13"></script>
+<script src="random-training.js?v=14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="auth.js?v=11"></script>
 <script src="sessions.js?v=1"></script>
