@@ -305,15 +305,15 @@
 
   /* ---- row buttons (Done today, Delete) and selecting several trainings, profile page ---- */
   var NX = {
-    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later." },
-    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior." },
-    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później." }
+    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later.", gone: "This training is no longer available. You can delete it; your points stay." },
+    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior.", gone: "Este entrenamiento ya no está disponible. Puedes borrarlo; tus puntos se quedan." },
+    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później.", gone: "Ten trening nie jest już dostępny. Możesz go usunąć; punkty zostają." }
   };
   function X(k) { var l = lg(); return (NX[l] && NX[l][k]) || NX.en[k]; }
   var sel = {}, vis = [];   /* sel: ticked trainings by database id; vis: the rows shown now */
   function selIds() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
   function eByDb(id) { for (var i = 0; i < state.list.length; i++) if (String(state.list[i].dbid) === String(id)) return state.list[i]; return null; }
-  function canDone(e) { var td = today(); return !fin(e) && td >= e.start && e.done.indexOf(td) < 0; }
+  function canDone(e) { var td = today(); return !!byId(e.id) && !fin(e) && td >= e.start && e.done.indexOf(td) < 0; }
   function cheer(e) { var n = e.done.length; return fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n); }
   function markDone(e) {   /* saves today's check-in; the promise gives true when it worked */
     var c = sb(), id = uid(), td = today();
@@ -381,10 +381,20 @@
     }
     var rank = { todo: 0, act: 1, done: 2 }, shown = 0;
     state.list.map(function (e, k) { return { k: k, s: stat(e) }; }).sort(function (x, y) { return rank[x.s] - rank[y.s] || y.k - x.k; }).forEach(function (o) {   /* today's to-do first, then active, then finished; newest first */
-      var e = state.list[o.k], t = byId(e.id); if (!t) return;
+      var e = state.list[o.k], t = byId(e.id);
       if (flt === "act" && o.s === "done") return;
       if (flt === "todo" && o.s !== "todo") return;
       if (flt === "done" && o.s !== "done") return;
+      if (!t) {   /* the training was switched off or removed after the person accepted it: show it so it can be deleted */
+        shown++; vis.push(e.dbid);
+        var gr = el("div", "chrow"), gl = el("label", "chsel"), gc = el("input"), gm = el("div", "chmain");
+        gc.type = "checkbox"; gc.setAttribute("data-id", e.dbid); gc.checked = !!sel[e.dbid]; gc.setAttribute("aria-label", X("pick"));
+        gl.appendChild(gc); gr.appendChild(gl); if (sel[e.dbid]) gr.classList.add("on");
+        gm.appendChild(el("p", "desc", X("gone")));
+        var ga = el("div", "chact"), gx = el("button", "chdel", X("del")); gx.type = "button"; gx.setAttribute("data-id", e.dbid); ga.appendChild(gx);
+        gm.appendChild(ga); gr.appendChild(gm); box.appendChild(gr);
+        return;
+      }
       shown++; vis.push(e.dbid);
       var a = tx(t), row = el("div", "chrow"), lab = el("label", "chsel"), cb = el("input"), main = el("div", "chmain");
       cb.type = "checkbox"; cb.setAttribute("data-id", e.dbid); cb.checked = !!sel[e.dbid]; cb.setAttribute("aria-label", X("pick") + ": " + a[0]);
