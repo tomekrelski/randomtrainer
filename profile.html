@@ -8,6 +8,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Abril+Fatface&family=Permanent+Marker&family=Space+Mono:wght@700&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=12">
+<style>
+  dialog#dt { border: 2px solid var(--ink); border-radius: 24px; padding: 0; width: min(480px, calc(100% - 24px)); max-height: calc(100% - 24px); color: var(--ink); background: var(--bg); overflow: auto; text-align: left; }
+  dialog#dt::backdrop { background: rgba(0,0,0,.55); }
+  dialog#dt:focus, dialog#dt:focus-visible { outline: none; }
+  #dt .fld { margin-top: 12px; }
+  #dt .hint { margin: 6px 0 4px; color: var(--muted); font-size: .9rem; }
+  #dt .cnt { text-align: right; font-size: .8rem; color: var(--muted); margin: 4px 0 0; }
+  #dt .err { margin: 10px 0 0; min-height: 0; }
+  #dt .err:empty { display: none; }
+  #dt .qnav { margin-top: 18px; gap: 10px; }
+  #pf-det { margin-top: 12px; }
+</style>
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -32,6 +44,10 @@
       <button class="qn alt" id="pf-logout" type="button" data-i18n="pf_logout">Log out</button>
     </div>
     <p class="pfa" id="pf-admin" style="display:none"><a class="qn" href="admin.html">Admin panel</a></p>
+    <div class="acct" id="pf-det">
+      <div><span class="lbl" id="dt-lbl">Your details</span><b id="dt-sum"></b></div>
+      <button class="qn alt" id="dt-open" type="button">My details</button>
+    </div>
     <h2 class="pfh" data-i18n="rt_my">My Random Trainings</h2>
     <div class="stats"><div class="stat"><b id="rm-pts">0</b><span data-i18n="rt_st_pts">Panda points</span></div><div class="stat"><b id="rm-str">0</b><span data-i18n="rt_st_streak">Day streak</span></div><div class="stat"><b id="rm-fin">0</b><span data-i18n="rt_st_fin">Finished</span></div></div>
     <p class="note" id="pf-msg" aria-live="polite"></p>
@@ -129,11 +145,30 @@
   </div>
 </dialog>
 
+<dialog id="dt" aria-labelledby="dt-h">
+  <div class="qin">
+    <div class="qtop"><span></span><button class="qx" type="button" id="dt-x" aria-label="Close">×</button></div>
+    <div class="step on">
+      <h3 id="dt-h">My details</h3>
+      <p class="hint" id="dt-hint"></p>
+      <label class="fld"><span id="dt-ln"></span><input type="text" id="dt-name" maxlength="60" autocomplete="given-name"></label>
+      <label class="fld"><span id="dt-lc"></span><input type="text" id="dt-contact" maxlength="80" autocomplete="off"></label>
+      <label class="fld"><span id="dt-lp"></span><input type="text" id="dt-phone" maxlength="30" inputmode="tel" autocomplete="tel"></label>
+      <label class="fld"><span id="dt-ly"></span><input type="text" id="dt-city" maxlength="60" autocomplete="off"></label>
+      <label class="fld"><span id="dt-la"></span><textarea id="dt-about" maxlength="200" rows="3"></textarea></label>
+      <p class="cnt" id="dt-cnt">0 / 200</p>
+      <p class="err" id="dt-err" role="alert"></p>
+      <div class="qnav"><button class="qn alt" type="button" id="dt-close"></button><button class="qn" type="button" id="dt-save"></button></div>
+    </div>
+  </div>
+</dialog>
+
 <script src="trainings-data.js?v=1"></script>
 <script src="app.js?v=14"></script>
 <script src="random-training.js?v=13"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="auth.js?v=11"></script>
 <script src="sessions.js?v=1"></script>
+<script src="details.js?v=1"></script>
 </body>
 </html>

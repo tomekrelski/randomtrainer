@@ -1,5 +1,5 @@
 Random Trainer: database notes (Supabase, public schema)
-Made 15 Dec 2026 from the column list in Supabase. Refresh it when the database changes:
+Made 15 Dec 2026, profiles updated 16 Dec 2026 from the column list in Supabase. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -8,8 +8,9 @@ security rules (RLS) or the functions. "Used by" is taken from the site code.
 PEOPLE
 admins            user_id (uuid)
                   Used by: the is_admin() function (admin check in auth.js and admin.js)
-profiles          id, display_name, contact, lang, adult_confirmed (bool), created_at, admin_seen (bool)
-                  Used by: auth.js (18+ tick), random-training.js, admin.js ("new accounts")
+profiles          id, display_name, contact, lang, adult_confirmed (bool), created_at, admin_seen (bool),
+                  phone, city, about (max 200 characters; added 16 Dec 2026)
+                  Used by: auth.js (18+ tick), random-training.js, details.js ("My details" window), admin.js ("new accounts")
 clients           id, name, phone, email, source, notes, user_id, created_at, seen (bool)
                   Used by: admin.js (Clients tab)
 
