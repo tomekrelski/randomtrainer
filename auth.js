@@ -16,7 +16,7 @@
   var D = {
     en: {
       inapp: "Google login does not work inside this app. Open this page in Chrome or Safari, or use the email link below.",
-      login: "Log in", profile: "Profile", why: "Log in to accept your training. We keep it for you.",
+      login: "Log in", profile: "Profile", adminp: "Admin panel", why: "Log in to accept your training. We keep it for you.",
       sub: "We send you a link by email. No password needed.", ml: "Your email",
       a18: "I am 18 or older", a18n: "Accounts are for adults. Younger people can still roll random trainings as guests, but cannot accept them.",
       send: "Send me a link", goog: "Continue with Google", or: "or", e_goog: "Could not start Google login. Please try again or use the email link.", sent: "Check your email and tap the link. Look in spam too.",
@@ -25,7 +25,7 @@
     },
     es: {
       inapp: "El inicio con Google no funciona dentro de esta app. Abre esta página en Chrome o Safari, o usa el enlace por email de abajo.",
-      login: "Iniciar sesión", profile: "Perfil", why: "Inicia sesión para aceptar tu entrenamiento. Te lo guardamos.",
+      login: "Iniciar sesión", profile: "Perfil", adminp: "Panel de administración", why: "Inicia sesión para aceptar tu entrenamiento. Te lo guardamos.",
       sub: "Te enviamos un enlace por email. No hace falta contraseña.", ml: "Tu email",
       a18: "Tengo 18 años o más", a18n: "Las cuentas son para adultos. Los menores pueden seguir tirando entrenamientos aleatorios como invitados, pero no pueden aceptarlos.",
       send: "Envíame un enlace", goog: "Continuar con Google", or: "o", e_goog: "No se pudo iniciar con Google. Inténtalo de nuevo o usa el enlace por email.", sent: "Revisa tu email y toca el enlace. Mira también en spam.",
@@ -34,7 +34,7 @@
     },
     pl: {
       inapp: "Logowanie przez Google nie działa w tej aplikacji. Otwórz stronę w Chrome lub Safari albo użyj linku z e-maila poniżej.",
-      login: "Zaloguj się", profile: "Profil", why: "Zaloguj się, aby przyjąć trening. Zachowamy go dla Ciebie.",
+      login: "Zaloguj się", profile: "Profil", adminp: "Panel admina", why: "Zaloguj się, aby przyjąć trening. Zachowamy go dla Ciebie.",
       sub: "Wyślemy Ci link e-mailem. Hasło nie jest potrzebne.", ml: "Twój e-mail",
       a18: "Mam 18 lat lub więcej", a18n: "Konta są dla dorosłych. Młodsze osoby nadal mogą losować treningi jako goście, ale nie mogą ich przyjmować.",
       send: "Wyślij mi link", goog: "Kontynuuj z Google", or: "lub", e_goog: "Nie udało się zalogować przez Google. Spróbuj ponownie lub użyj linku z e-maila.", sent: "Sprawdź e-mail i kliknij w link. Zajrzyj też do spamu.",
@@ -56,18 +56,25 @@
         }, function () {});
     }, 0);
   }
-  /* Admin link: only shown to admins (same is_admin() check as admin.html) */
+  /* Admin link and button: only shown to admins (same is_admin() check as admin.html) */
   var isAdm = false, admUid = null;
   function showAdmin(on) {
-    var a = $("adminlink"), pb = $("pf-admin");
+    var a = $("adminlink"), pb = $("pf-admin"), la = $("lg-admin"), lp = $("lg-prof");
     if (on && !a) {
       var b = $("lgopen"), w = document.createElement("span");
       w.style.cssText = "display:flex;gap:16px;align-items:center;justify-self:end";
       a = document.createElement("a"); a.id = "adminlink"; a.className = "acc"; a.href = "admin.html"; a.textContent = "Admin";
       b.parentNode.insertBefore(w, b); w.appendChild(a); w.appendChild(b);
     }
+    if (on && !la && lp && lp.parentNode) {   /* "Admin panel" button in the login window: a copy of the Profile button, placed next to it */
+      la = lp.cloneNode(false); la.id = "lg-admin"; la.textContent = t("adminp");
+      if (la.tagName === "A") la.href = "admin.html";
+      la.addEventListener("click", function (e) { e.preventDefault(); location.href = "admin.html"; });
+      lp.parentNode.insertBefore(la, lp.nextSibling);
+    }
     if (a) a.style.display = on ? "" : "none";
     if (pb) pb.style.display = on ? "" : "none";
+    if (la) la.style.display = on ? "" : "none";
   }
   function newReq() {   /* "Admin (2)": number of new booking requests */
     sb.from("booking_requests").select("id", { count: "exact", head: true }).eq("status", "new").then(function (r) {
@@ -83,7 +90,7 @@
   function paint() {
     var set = function (id, k) { var e = $(id); if (e) e.textContent = t(k); };
     set("lg-h", "login"); set("lg-sub", "sub"); set("lg-ml", "ml"); set("lg-18t", "a18"); set("lg-18n", "a18n");
-    set("lg-send", "send"); set("lg-goog", "goog"); set("lg-gh", "inapp"); set("lg-or", "or"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile");
+    set("lg-send", "send"); set("lg-goog", "goog"); set("lg-gh", "inapp"); set("lg-or", "or"); set("lg-h2", "hi"); set("lg-out", "logout"); set("lg-prof", "profile"); set("lg-admin", "adminp");
     $("lg-x").setAttribute("aria-label", t("close"));
     set("lgopen", pfPage ? "home" : user ? "profile" : "login");   /* on the profile page the button goes home */
     $("lgopen").style.visibility = (ready || pfPage) ? "visible" : "hidden";   /* no flash of "Log in" for people who are logged in */
