@@ -1,5 +1,6 @@
 Random Trainer: database notes (Supabase, public schema)
-Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026. Refresh it when the database changes:
+Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
+marketing added 18 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -34,13 +35,15 @@ check_ins         id, enrollment_id, user_id, day, created_at
 points_log        id, user_id, day (date), training_id, points (10), created_at
                   One row per training per day done. Unique on user_id + day + training_id. Deleting a training
                   does NOT delete these rows (no delete rule for users). Panda points and streak are counted from here.
-                  Created by step9-points.sql (16 Dec 2026). Used by: random-training.js. Later: admin.js (users view)
+                  Created by step9-points.sql (16 Dec 2026). Used by: random-training.js, admin_users() functions
 training_events   id, training_id, event, user_id, created_at
                   Not used by the current site files.
 
 COUNTERS AND ADMIN OVERVIEW
-site_events       id, created_at, kind, training_id
-                  Anonymous events from the page (random-training.js): shown, skipped, accepted, roll_click...
+site_events       id, created_at, kind, training_id, src, ref
+                  Anonymous events from the page (random-training.js): shown, skipped, accepted, roll_click, book_click.
+                  src and ref were added by step12-marketing.sql (18 Dec 2026): the tracked link name (?src=) or the
+                  website the visitor came from, copied from the browser tab (set by marketing.js).
 click_days        day, kind, n (bigint)
                   Clicks per day. Used by: admin.js (graph on Overview)
 training_counts   id, shown, accepted, skipped
@@ -50,9 +53,23 @@ training_stats    id, title, category, difficulty, shown, accepted, skipped
 today_activity    day, display_name, contact, training, created_at
                   Trainings accepted today. Used by: admin.js ("Today" block)
 
+MARKETING (step12-marketing.sql, 18 Dec 2026)
+site_visits       id, created_at, src, ref
+                  One anonymous row per visit (once per browser session). src = tracked link name (?src=...),
+                  ref = domain the visitor came from (no full address). Anyone can insert, nobody can read the raw rows;
+                  the admin reads it through admin_marketing_visits(). Written by: marketing.js (index.html)
+marketing_links   id, created_at, src (unique, a-z 0-9 - _, max 40), type, note
+                  The admin's list of tracked links (poster, sticker, Instagram...). Only the admin can read and change it.
+                  Used by: admin-marketing.js (Marketing tab)
+
 FUNCTIONS (called with rpc, seen in the code; their code is not in this file)
 is_admin()                          auth.js, admin.js: true if the logged-in person is an admin
 admin_accounts()                    admin.js: list of accounts for "new accounts"
 admin_mark_account_seen(...)        admin.js: marks an account as seen
 my_sessions()                       sessions.js: the logged-in person's live sessions
 save_session_feedback(p_id, p_text) sessions.js: saves the person's feedback on a session
+admin_users()                       admin-users.js: list of users for the Users tab
+admin_user_detail(p_id)             admin-users.js: details of one user ("Details" window)
+admin_user_days()                   admin-users.js: days done per user (for the streak)
+admin_marketing_visits()            admin-marketing.js: visits per day, link name and referrer (admin only)
+admin_marketing_clicks()            admin-marketing.js: Book now and Random training clicks per day and link name (admin only)

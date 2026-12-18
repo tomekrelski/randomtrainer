@@ -22,10 +22,10 @@
   .ad .row .t b { display: block; }
   .ad .row .t span { display: block; font-size: .82rem; color: var(--muted); }
   .ad .row .b { display: flex; flex-wrap: wrap; gap: 8px; }
-  dialog#ed, dialog#cd, dialog#sd, dialog#ud { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
-  dialog#ed::backdrop, dialog#cd::backdrop, dialog#sd::backdrop, dialog#ud::backdrop { background: rgba(0,0,0,.5); }
-  dialog#ed .in, dialog#cd .in, dialog#sd .in, dialog#ud .in { padding: 20px 20px 24px; }
-  dialog#ed h2, dialog#cd h2, dialog#sd h2, dialog#ud h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  dialog#ed, dialog#cd, dialog#sd, dialog#ud, dialog#mq { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
+  dialog#ed::backdrop, dialog#cd::backdrop, dialog#sd::backdrop, dialog#ud::backdrop, dialog#mq::backdrop { background: rgba(0,0,0,.5); }
+  dialog#ed .in, dialog#cd .in, dialog#sd .in, dialog#ud .in, dialog#mq .in { padding: 20px 20px 24px; }
+  dialog#ed h2, dialog#cd h2, dialog#sd h2, dialog#ud h2, dialog#mq h2 { margin: 0 0 4px; font-size: 1.3rem; }
   .ad .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .ad .fld select { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
   .ad .fld input[type="checkbox"] { display: inline-block; width: auto; height: 1.1em; margin: 0 8px 0 0; vertical-align: middle; }
@@ -80,6 +80,7 @@
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
       <button class="qn alt sm" type="button" id="tb-us">Users</button>
       <button class="qn alt sm" type="button" id="tb-tr">Random trainings</button>
+      <button class="qn alt sm" type="button" id="tb-mk">Marketing</button>
     </div>
 
     <div id="tab-ov" hidden>
@@ -149,6 +150,39 @@
       <p class="err" id="us-err" role="alert"></p>
       <div id="us-list"></div>
       <p class="note">People who have logged in. “Details” shows what they filled in, their chosen trainings and every training they finished.</p>
+    </div>
+
+    <div id="tab-mk" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 6px">Marketing</h2>
+      <p class="sum">Make one tracked link for each poster, sticker or post. Every link opens the main page and is counted when someone visits.</p>
+      <h2 class="ovh" style="margin-top:14px">New link</h2>
+      <div id="mk-form" style="max-width:520px">
+        <label class="fld"><span>Name (letters, numbers, - or _)</span><input type="text" id="mk-name" maxlength="40" autocomplete="off" placeholder="sticker-beach"></label>
+        <p class="note" id="mk-prev" style="word-break:break-all"></p>
+        <div class="two">
+          <label class="fld"><span>Type</span><select id="mk-type"></select></label>
+          <label class="fld"><span>Note (where is it?)</span><input type="text" id="mk-note" maxlength="200" autocomplete="off" placeholder="Los Lances beach, 20 pcs"></label>
+        </div>
+        <div class="fbar" style="margin-top:14px"><button class="qn sm" type="button" id="mk-save">Create link</button><button class="qn alt sm" type="button" id="mk-cancel" style="display:none">Cancel</button></div>
+        <p class="err" id="mk-err" role="alert"></p>
+        <p class="note" id="mk-msg" aria-live="polite"></p>
+      </div>
+      <h2 class="ovh">My links <span id="mk-cnt" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="fbar">
+        <select id="mk-ft" aria-label="Type"></select>
+        <select id="mk-per" aria-label="Period"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+        <button class="qn alt sm" type="button" id="mk-ref">Refresh</button>
+      </div>
+      <p class="sum" id="mk-sum"></p>
+      <div id="mk-list"></div>
+      <h2 class="ovh">Other sources (no tracked link)</h2>
+      <p class="sum">Visits without a tracked link. The site only sees the website the visitor came from. “direct / unknown” means typed address, bookmark, QR without a tag, or an app that hides the origin.</p>
+      <div id="mk-oth"></div>
+      <h2 class="ovh">Graph</h2>
+      <div class="fbar"><select id="mk-gf" aria-label="Which traffic"></select><select id="mk-gr" aria-label="Graph"><option value="d">Per day (30 days)</option><option value="m">Per month (12 months)</option></select></div>
+      <div class="chart" id="mk-chart"></div>
+      <p class="legend"><span><i class="f"></i>Visits</span><span><i></i>Book now + Random training clicks</span></p>
+      <p class="note">Visits are counted once per browser session. Button clicks are only counted for tracked links.</p>
     </div>
 
     <div id="tab-tr" hidden>
@@ -247,5 +281,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="admin.js?v=1"></script>
 <script src="admin-users.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="admin-marketing.js?v=1"></script>
 </body>
 </html>

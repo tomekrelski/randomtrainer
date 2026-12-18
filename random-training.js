@@ -16,9 +16,11 @@
   function track(kind, id) {
     if (!(SB_URL && SB_KEY && window.fetch)) return;
     try {
+      var body = { kind: kind, training_id: id || null };
+      try { var s = sessionStorage.getItem("rt_src"), r = sessionStorage.getItem("rt_ref"); if (s) body.src = s; if (r) body.ref = r; } catch (y) {}   /* where the visit came from (marketing.js) */
       fetch(SB_URL + "/rest/v1/site_events", { method: "POST", keepalive: true,
         headers: { apikey: SB_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({ kind: kind, training_id: id || null }) }).catch(function () {});
+        body: JSON.stringify(body) }).catch(function () {});
     } catch (x) {}
   }
   window.RT_TRACK = track;
