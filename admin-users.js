@@ -21,6 +21,18 @@
   }
   function prov(p) { return p === "google" ? "Google" : p === "email" ? "Email link" : (p || "Email link"); }
 
+  /* streak: same rule as the site (days in a row with a finished training, counted back from today, or from yesterday if today is still empty) */
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function addD(s, n) { var d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); }
+  function streakOf(arr) {
+    if (!arr || !arr.length) return 0;
+    var set = {}; arr.forEach(function (x) { set[x] = 1; });
+    var d = ymd(new Date()); if (!set[d]) d = addD(d, -1);
+    var n = 0; while (set[d]) { n++; d = addD(d, -1); }
+    return n;
+  }
+  var days = {};   /* user id -> list of days with a finished training */
+
   var users = [], loaded = false, TABS = ["ov", "rq", "se", "cl", "tr"];
 
   /* tab switching: admin.js does not know this tab, so we hide and show it here */
@@ -39,6 +51,10 @@
     sb.auth.getSession().then(function () { return sb.rpc("admin_users"); }).then(function (r) {
       if (r.error) { console.warn("Admin users:", r.error.message); $("us-err").textContent = "Could not load the users. Did you run step10-users.sql? (" + r.error.message + ")"; return; }
       users = r.data || []; loaded = true; draw();
+      sb.rpc("admin_user_days").then(function (d) {   /* step11-streak.sql; without it the streak is simply not shown */
+        days = {}; if (!d.error && d.data) d.data.forEach(function (x) { days[x.user_id] = x.days; });
+        draw();
+      }, function () {});
     }, function () { $("us-err").textContent = "Could not load the users."; });
   }
 
@@ -73,7 +89,7 @@
       t.appendChild(h("span", "", prov(u.provider) + " · joined " + fd(u.created_at) + " · last login " + fd(u.last_sign_in_at)));
       var s = h("span", ""), bn = belt(u.points);
       s.appendChild(dot(bn));
-      s.appendChild(document.createTextNode(bn + " belt · " + u.points + " Panda points · " + u.done_count + " done · " + u.accepted_count + " accepted · last training " + fd(u.last_done)));
+      s.appendChild(document.createTextNode(bn + " belt · " + u.points + " Panda points · " + u.done_count + " done · streak " + streakOf(days[u.id]) + " · " + u.accepted_count + " accepted · last training " + fd(u.last_done)));
       t.appendChild(s);
       var d = h("button", "qn alt sm", "Details"); d.type = "button";
       d.addEventListener("click", function () { openDetail(u); });
@@ -108,7 +124,7 @@
 
     body.appendChild(h("p", "sec", "Panda points"));
     var pb = h("p", "note"); pb.style.margin = "4px 0"; pb.appendChild(dot(bn));
-    pb.appendChild(document.createTextNode(bn + " belt · " + u.points + " points · " + u.done_count + " trainings done")); body.appendChild(pb);
+    pb.appendChild(document.createTextNode(bn + " belt · " + u.points + " points · " + u.done_count + " trainings done · streak " + streakOf(days[u.id]) + " days")); body.appendChild(pb);
 
     var wait = h("p", "note", "Loading the activity…"); body.appendChild(wait);
     if (!$("ud").open) $("ud").showModal();
