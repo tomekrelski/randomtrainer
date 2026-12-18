@@ -22,10 +22,10 @@
   .ad .row .t b { display: block; }
   .ad .row .t span { display: block; font-size: .82rem; color: var(--muted); }
   .ad .row .b { display: flex; flex-wrap: wrap; gap: 8px; }
-  dialog#ed, dialog#cd, dialog#sd { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
-  dialog#ed::backdrop, dialog#cd::backdrop, dialog#sd::backdrop { background: rgba(0,0,0,.5); }
-  dialog#ed .in, dialog#cd .in, dialog#sd .in { padding: 20px 20px 24px; }
-  dialog#ed h2, dialog#cd h2, dialog#sd h2 { margin: 0 0 4px; font-size: 1.3rem; }
+  dialog#ed, dialog#cd, dialog#sd, dialog#ud { width: calc(100% - 24px); max-width: 680px; max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 22px; padding: 0; background: var(--bg); color: var(--ink); }
+  dialog#ed::backdrop, dialog#cd::backdrop, dialog#sd::backdrop, dialog#ud::backdrop { background: rgba(0,0,0,.5); }
+  dialog#ed .in, dialog#cd .in, dialog#sd .in, dialog#ud .in { padding: 20px 20px 24px; }
+  dialog#ed h2, dialog#cd h2, dialog#sd h2, dialog#ud h2 { margin: 0 0 4px; font-size: 1.3rem; }
   .ad .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .ad .fld select { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; }
   .ad .fld input[type="checkbox"] { display: inline-block; width: auto; height: 1.1em; margin: 0 8px 0 0; vertical-align: middle; }
@@ -78,6 +78,7 @@
       <button class="qn alt sm" type="button" id="tb-rq">Requests</button>
       <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
+      <button class="qn alt sm" type="button" id="tb-us">Users</button>
       <button class="qn alt sm" type="button" id="tb-tr">Random trainings</button>
     </div>
 
@@ -133,6 +134,21 @@
       </div>
       <p class="err" id="cl-err" role="alert"></p>
       <div id="cl-list"></div>
+    </div>
+
+    <div id="tab-us" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Users <span id="us-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="fbar">
+        <input type="text" id="us-q" placeholder="Search by name, email, contact, phone or city" autocomplete="off">
+        <select id="us-belt" aria-label="Belt"><option value="all">All belts</option><option value="White">White</option><option value="Yellow">Yellow</option><option value="Green">Green</option><option value="Blue">Blue</option><option value="Red">Red</option><option value="Black">Black</option></select>
+        <select id="us-m" aria-label="Login method"><option value="all">All login methods</option><option value="google">Google</option><option value="email">Email link</option></select>
+        <select id="us-sort" aria-label="Sort"><option value="new">Sort: newest</option><option value="points">Sort: most points</option><option value="login">Sort: last login</option><option value="name">Sort: name</option></select>
+        <button class="qn alt sm" type="button" id="us-ref">Refresh</button>
+      </div>
+      <p class="sum" id="us-sum"></p>
+      <p class="err" id="us-err" role="alert"></p>
+      <div id="us-list"></div>
+      <p class="note">People who have logged in. “Details” shows what they filled in, their chosen trainings and every training they finished.</p>
     </div>
 
     <div id="tab-tr" hidden>
@@ -217,8 +233,19 @@
   </div>
 </dialog>
 
+<dialog id="ud" class="ad" aria-labelledby="ud-h">
+  <div class="in">
+    <h2 id="ud-h">User</h2>
+    <div id="ud-body"></div>
+    <div class="qnav" style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px">
+      <button class="qn alt" type="button" id="ud-x">Close</button>
+    </div>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="admin.js?v=1"></script>
+<script src="admin-users.js?v=1"></script>
 </body>
 </html>
