@@ -19,6 +19,11 @@ CODE
   sessions.js          "Live sessions" and feedback in the profile
   admin.js             admin panel code: Overview (new accounts, clicks graph, income, unpaid, today),
                        Requests, Trainings, Clients, Sessions
+  admin-users.js       admin panel: the Users tab
+  admin-marketing.js   admin panel: the Marketing tab (tracked links, QR codes, visits, clicks, graph;
+                       uses the QR library qrcode-generator from jsDelivr)
+  marketing.js         counts one anonymous visit per session with the ?src= link name or the
+                       referrer domain (loaded by index.html)
 
 LOOK
   style.css            styles for all pages except the admin, which has its own styles inside admin.html
