@@ -303,3 +303,25 @@
   });
   window.__applyLang();
 })();
+
+/* hamburger menu: full-screen menu under the navbar, closes on a tap in empty space, on a menu link, or on Esc */
+(function () {
+  var b = document.getElementById("burger"), m = document.getElementById("menu");
+  if (!b || !m) return;
+  var L = { en: ["Menu", "Close menu"], es: ["Menú", "Cerrar menú"], pl: ["Menu", "Zamknij menu"] };
+  function isOpen() { return m.classList.contains("open"); }
+  function label() { var l = L[document.documentElement.lang] || L.en; b.setAttribute("aria-label", l[isOpen() ? 1 : 0]); }
+  function set(on, back) {
+    m.classList.toggle("open", on);
+    document.documentElement.classList.toggle("menuopen", on);
+    b.setAttribute("aria-expanded", on ? "true" : "false");
+    label();
+    if (!on && back) b.focus();
+  }
+  b.addEventListener("click", function () { set(!isOpen()); });
+  m.addEventListener("click", function (e) { if (isOpen() && !e.target.closest(".lang")) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) set(false, true); });
+  var prev = window.__qrefresh;
+  window.__qrefresh = function () { if (prev) prev(); label(); };
+  label();
+})();

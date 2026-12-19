@@ -62,9 +62,9 @@
     var a = $("adminlink"), pb = $("pf-admin"), la = $("lg-admin"), lp = $("lg-prof");
     if (on && !a) {
       var b = $("lgopen"), w = document.createElement("span");
-      w.style.cssText = "display:flex;gap:16px;align-items:center;justify-self:end";
+      w.className = "mw";
       a = document.createElement("a"); a.id = "adminlink"; a.className = "acc"; a.href = "admin.html"; a.textContent = "Admin";
-      b.parentNode.insertBefore(w, b); w.appendChild(a); w.appendChild(b);
+      b.parentNode.insertBefore(w, b); w.appendChild(b); w.appendChild(a);
     }
     if (on && !la && lp && lp.parentNode) {   /* "Admin panel" button in the login window: a copy of the Profile button, placed next to it */
       la = lp.cloneNode(false); la.id = "lg-admin"; la.textContent = t("adminp");
