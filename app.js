@@ -319,6 +319,7 @@
     if (!on && back) b.focus();
   }
   b.addEventListener("click", function () { set(!isOpen()); });
+  window.addEventListener("resize", function () { if (isOpen() && !window.matchMedia("(max-width: 700px)").matches) set(false); });
   m.addEventListener("click", function (e) { if (isOpen() && !e.target.closest(".lang")) set(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) set(false, true); });
   var prev = window.__qrefresh;

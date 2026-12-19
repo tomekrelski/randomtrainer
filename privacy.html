@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://randomtrainer.com/privacy.html">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=17">
 <style>
   .pv h1 { --u: 1rem; font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 600; line-height: 1.15; text-align: left; cursor: default; user-select: auto; margin: 0 0 8px; }
   .pv h2 { font-size: 1.2rem; margin: 36px 0 8px; }
@@ -17,15 +17,19 @@
   .pv .upd { font-size: .85rem; margin: 0 0 24px; }
   .pv .l { display: none; }
   .pv .l.on { display: block; }
-  .top .lang button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
 </style>
 </head>
 <body>
 <header class="top">
   <div class="topin">
     <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
-    <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
-    <a class="acc" href="index.html" id="home">Home</a>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <div class="menu" id="menu">
+      <div class="menuin">
+        <a class="acc" href="index.html" id="home">Home</a>
+        <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -148,10 +152,27 @@
   var lang = "en";
   try { lang = localStorage.getItem("lang") || ""; } catch (e) {}
   if (!/^(en|es|pl)$/.test(lang)) lang = /^es/i.test(navigator.language) ? "es" : /^pl/i.test(navigator.language) ? "pl" : "en";
+  /* hamburger menu */
+  var bb = document.getElementById("burger"), mm = document.getElementById("menu");
+  var ML = { en: ["Menu", "Close menu"], es: ["Menú", "Cerrar menú"], pl: ["Menu", "Zamknij menu"] };
+  function isOpen() { return mm.classList.contains("open"); }
+  function mlabel() { bb.setAttribute("aria-label", ML[lang][isOpen() ? 1 : 0]); }
+  function mset(on, back) {
+    mm.classList.toggle("open", on);
+    document.documentElement.classList.toggle("menuopen", on);
+    bb.setAttribute("aria-expanded", on ? "true" : "false");
+    mlabel();
+    if (!on && back) bb.focus();
+  }
+  bb.addEventListener("click", function () { mset(!isOpen()); });
+  window.addEventListener("resize", function () { if (isOpen() && !window.matchMedia("(max-width: 700px)").matches) mset(false); });
+  mm.addEventListener("click", function (e) { if (isOpen() && !e.target.closest(".lang")) mset(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) mset(false, true); });
   function apply() {
     document.documentElement.lang = lang;
     document.title = TITLE[lang];
     document.getElementById("home").textContent = HOME[lang];
+    mlabel();
     Array.prototype.forEach.call(document.querySelectorAll(".pv .l"), function (d) { d.classList.toggle("on", d.getAttribute("data-lang") === lang); });
     Array.prototype.forEach.call(document.querySelectorAll(".lang button"), function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-l") === lang ? "true" : "false"); });
   }

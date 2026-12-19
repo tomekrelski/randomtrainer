@@ -7,7 +7,7 @@
 <title>Admin – Random Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=17">
 <style>
   .ad { max-width: 920px; }
   .ad h1 { --u: 1rem; font-size: clamp(1.8rem, 7vw, 2.4rem); font-weight: 600; text-align: left; cursor: default; user-select: auto; margin: 0 0 6px; line-height: 1.15; }
@@ -56,8 +56,13 @@
 <header class="top">
   <div class="topin">
     <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
-    <span></span>
-    <a class="acc" href="index.html">Home</a>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <div class="menu" id="menu">
+      <div class="menuin">
+        <a class="acc" href="index.html">Home</a>
+        <a class="acc" href="profile.html">Profile</a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -277,6 +282,24 @@
   </div>
 </dialog>
 
+<script>
+/* hamburger menu */
+(function () {
+  var b = document.getElementById("burger"), m = document.getElementById("menu");
+  function isOpen() { return m.classList.contains("open"); }
+  function set(on, back) {
+    m.classList.toggle("open", on);
+    document.documentElement.classList.toggle("menuopen", on);
+    b.setAttribute("aria-expanded", on ? "true" : "false");
+    b.setAttribute("aria-label", on ? "Close menu" : "Menu");
+    if (!on && back) b.focus();
+  }
+  b.addEventListener("click", function () { set(!isOpen()); });
+  window.addEventListener("resize", function () { if (isOpen() && !window.matchMedia("(max-width: 700px)").matches) set(false); });
+  m.addEventListener("click", function () { if (isOpen()) set(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen()) set(false, true); });
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="admin.js?v=1"></script>

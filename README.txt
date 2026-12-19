@@ -8,14 +8,19 @@ PAGES
   profile.html         profile page: account, My Random Trainings (points, streak), live sessions
   privacy.html         privacy policy in EN / ES / PL
   admin.html           admin panel page (structure only; the code is in admin.js)
+  Hamburger menu       the navbar menu is on index, profile, privacy and admin. index and profile use
+                       the code in app.js; privacy.html and admin.html have their own small copy
+                       inside the page (they do not load app.js)
 
 CODE
   app.js               texts in EN / ES / PL, language switch, animated title, FAQ filter, booking
-                       questionnaire, booking prefill
+                       questionnaire, booking prefill,
+                       hamburger menu on small screens only (700px or less)
   random-training.js   free random trainings: roll, skip, accept, progress, amounts + graph, points, share,
                        anonymous counters
   trainings-data.js    the built-in trainings (backup, used until the database answers)
-  auth.js              login (email link and Google), 18+ tick, Admin link for admins
+  auth.js              login (email link and Google), 18+ tick, Admin link for admins (Admin and Profile/Log in
+                       sit inside the hamburger menu)
   sessions.js          "Live sessions" and feedback in the profile
   admin.js             admin panel code: Overview (new accounts, clicks graph, income, unpaid, today),
                        Requests, Trainings, Clients, Sessions
@@ -26,7 +31,8 @@ CODE
                        referrer domain (loaded by index.html)
 
 LOOK
-  style.css            styles for all pages except the admin, which has its own styles inside admin.html
+  style.css            styles for all pages (the admin also has its own styles inside admin.html),
+                       including the hamburger menu (.burger, .menu)
   img/                 panda pictures and other images
 
 OTHER
