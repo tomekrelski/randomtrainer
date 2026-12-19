@@ -239,6 +239,7 @@
   function renderProg() {
     var e = state.list[act]; if (!e) return;
     var t = byId(e.id); if (!t) return;
+    window.RT_CURRENT = t;   /* reports.js reads the training of the open progress window */
     var a = tx(t), td = today(), isFin = fin(e);
     $("rp-for").textContent = T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d);
     $("rp-title").textContent = a[0];
