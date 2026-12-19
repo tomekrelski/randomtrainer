@@ -25,8 +25,12 @@ CODE
   admin.js             admin panel code: Overview (new accounts, clicks graph, income, unpaid, today),
                        Requests, Trainings, Clients, Sessions
   admin-users.js       admin panel: the Users tab
+  admin-reports.js     admin panel: the Reports tab (problems reported on trainings; mark done, edit training,
+                       email / WhatsApp the person)
   admin-marketing.js   admin panel: the Marketing tab (tracked links, QR codes, visits, clicks, graph;
                        uses the QR library qrcode-generator from jsDelivr)
+  reports.js           "Report a problem" link under the rolled card + its window (logged-in people only;
+                       texts and styles are inside the file; loaded by index.html)
   marketing.js         counts one anonymous visit per session with the ?src= link name or the
                        referrer domain (loaded by index.html)
 

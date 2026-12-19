@@ -81,6 +81,7 @@
     <div class="tabs">
       <button class="qn sm" type="button" id="tb-ov">Overview</button>
       <button class="qn alt sm" type="button" id="tb-rq">Requests</button>
+      <button class="qn alt sm" type="button" id="tb-rp">Reports</button>
       <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
       <button class="qn alt sm" type="button" id="tb-us">Users</button>
@@ -116,6 +117,17 @@
       <p class="err" id="rq-err" role="alert"></p>
       <div id="rq-list"></div>
       <p class="note">A request arrives when someone presses Send (WhatsApp or email) in the booking form. New ones are yellow. “Create session” makes the client (if new) and opens the session form, already filled with the request.</p>
+    </div>
+
+    <div id="tab-rp" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Reports <span id="rp-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="fbar">
+        <select id="rp-st" aria-label="Show"><option value="open">Open (new + seen)</option><option value="new">New only</option><option value="done">Done</option><option value="all">All</option></select>
+        <button class="qn alt sm" type="button" id="rp-ref">Refresh</button>
+      </div>
+      <p class="err" id="rp-err" role="alert"></p>
+      <div id="rp-list"></div>
+      <p class="note">A report arrives when a logged-in person presses “Report a problem” on a rolled training. New ones are yellow; a click on a report marks it as seen. “Edit training” opens that training in the editor, in the language the person used.</p>
     </div>
 
     <div id="tab-se" hidden>
@@ -302,9 +314,10 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="admin.js?v=1"></script>
+<script src="admin.js?v=2"></script>
 <script src="admin-users.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>
+<script src="admin-reports.js?v=1"></script>
 </body>
 </html>

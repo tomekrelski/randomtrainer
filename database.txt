@@ -1,6 +1,6 @@
 Random Trainer: database notes (Supabase, public schema)
 Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
-marketing added 18 Dec 2026, progress amounts added 19 Dec 2026. Refresh it when the database changes:
+marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -41,6 +41,13 @@ points_log        id, user_id, day (date), training_id, points (10), created_at
 training_events   id, training_id, event, user_id, created_at
                   Not used by the current site files.
 
+REPORTS (step14-reports.sql, 19 Dec 2026)
+training_reports  id (uuid), created_at, user_id, training_id, training_title (English title when reported), lang,
+                  message (1 to 1000 characters), status (new / seen / done)
+                  A logged-in person reports a problem with a rolled training. Users can only add their own rows
+                  (max 10 per day, checked by can_report()); only the admin can read and change them.
+                  Written by: reports.js (index.html). Read by: admin-reports.js through admin_reports()
+
 COUNTERS AND ADMIN OVERVIEW
 site_events       id, created_at, kind, training_id, src, ref
                   Anonymous events from the page (random-training.js): shown, skipped, accepted, roll_click, book_click.
@@ -73,5 +80,7 @@ save_session_feedback(p_id, p_text) sessions.js: saves the person's feedback on 
 admin_users()                       admin-users.js: list of users for the Users tab
 admin_user_detail(p_id)             admin-users.js: details of one user ("Details" window)
 admin_user_days()                   admin-users.js: days done per user (for the streak)
+admin_reports()                     admin-reports.js: reports with the person's email, name, contact and phone (admin only)
+can_report()                        used by the insert rule of training_reports (limit of 10 reports per day)
 admin_marketing_visits()            admin-marketing.js: visits per day, link name and referrer (admin only)
 admin_marketing_clicks()            admin-marketing.js: Book now and Random training clicks per day and link name (admin only)

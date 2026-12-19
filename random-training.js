@@ -207,7 +207,7 @@
   }
 
   function renderCard() {
-    var t = cur, a = tx(t);
+    var t = cur, a = tx(t); window.RT_CURRENT = t;   /* reports.js reads the training on the card */
     $("rc-cat").textContent = T("rt_c_" + t.c.replace(/[^A-Za-z]/g, ""));
     $("rc-lvl").textContent = T("rt_d_" + t.d);
     $("rtct").textContent = a[0]; $("rc-desc").textContent = a[2]; $("rc-try").textContent = a[1];

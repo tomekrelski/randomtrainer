@@ -100,6 +100,10 @@
     $("ed").showModal();
   }
   $("ad-new").addEventListener("click", function () { openEd(null); });
+  window.AD_EDIT = function (id, lang) {   /* used by the Reports tab: opens one training in the editor */
+    for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) { openEd(list[i], lang === "es" || lang === "pl" ? lang : "en"); return true; }
+    return false;
+  };
   $("ed-x").addEventListener("click", function () { $("ed").close(); });
 
   $("ed-save").addEventListener("click", function () {
@@ -424,12 +428,13 @@
     sb.from("bookings").update({ fb_seen: s.client_feedback }).eq("id", s.id).then(function (r) { if (r.error) console.warn("seen:", r.error.message); }, function () {});
   }
   function tabLabels() {
-    var nc = newClients().length, nf = newFb().length, nr = newCount(), na = accts.length, t = nc + nf + nr + na;
+    var nc = newClients().length, nf = newFb().length, nr = newCount(), na = accts.length, nrp = window.AD_NEW_REPORTS || 0, t = nc + nf + nr + na + nrp;
     $("tb-cl").textContent = nc ? "Clients (" + nc + " new)" : "Clients";
     $("tb-se").textContent = nf ? "Sessions (" + nf + " new)" : "Sessions";
     $("tb-ov").textContent = t ? "Overview (" + t + " new)" : "Overview";
     drawAtt();
   }
+  document.addEventListener("ad-reports", function () { tabLabels(); });   /* the Reports tab changed its number */
   function loadAccts() {
     sb.rpc("admin_accounts").then(function (r) {
       if (r.error) { console.warn("accounts:", r.error.message); $("ov-err").textContent = "Could not load new accounts. Was the step 5 SQL run?"; return; }
@@ -438,14 +443,14 @@
   }
   function drawAtt() {
     var box = $("ov-att"); box.innerHTML = "";
-    var items = [[newCount(), "new booking request", "rq"], [newClients().length, "new client", "cl"], [newFb().length, "new session feedback", "se"]], any = false;
+    var items = [[newCount(), "new booking request", "rq"], [newClients().length, "new client", "cl"], [newFb().length, "new session feedback", "se"], [window.AD_NEW_REPORTS || 0, "new report", "rp"]], any = false;
     items.forEach(function (it) {
       if (!it[0]) return; any = true;
       var row = document.createElement("div"); row.className = "row";
       var d = document.createElement("div"); d.className = "t"; var b = document.createElement("b");
       b.textContent = it[0] + " " + it[1] + (it[0] > 1 && it[2] !== "se" ? "s" : ""); d.appendChild(b); row.appendChild(d);
       var bt = document.createElement("div"); bt.className = "b";
-      bt.appendChild(btn("Open", "qn alt sm", function () { if (it[2] === "se") { $("se-pd").value = "fb"; $("se-cl").value = "all"; $("se-q").value = ""; drawSessions(); } setTab(it[2]); }));
+      bt.appendChild(btn("Open", "qn alt sm", function () { if (it[2] === "rp") { $("tb-rp").click(); return; } if (it[2] === "se") { $("se-pd").value = "fb"; $("se-cl").value = "all"; $("se-q").value = ""; drawSessions(); } setTab(it[2]); }));
       row.appendChild(bt); box.appendChild(row);
     });
     accts.forEach(function (a) {
