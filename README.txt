@@ -12,7 +12,7 @@ PAGES
 CODE
   app.js               texts in EN / ES / PL, language switch, animated title, FAQ filter, booking
                        questionnaire, booking prefill
-  random-training.js   free random trainings: roll, skip, accept, progress, points, calendar, share,
+  random-training.js   free random trainings: roll, skip, accept, progress, amounts + graph, points, share,
                        anonymous counters
   trainings-data.js    the built-in trainings (backup, used until the database answers)
   auth.js              login (email link and Google), 18+ tick, Admin link for admins

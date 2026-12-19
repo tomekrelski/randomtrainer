@@ -28,6 +28,7 @@
   var POOL = TR.slice();
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var cur = null, last = -1, act = -1, view = "roll", timer = null, msg = "", flt = "all";
+  var gmode = "bar", amtDay = "", amtNew = false, amtE = null;   /* graph type; the amount window (day, new check-in or change, training) */
   var state = { list: [], pl: {}, name: "", contact: "", loaded: false, err: false };   /* progress lives in the account (Supabase) */
 
   function p2(n) { return (n < 10 ? "0" : "") + n; }
@@ -249,6 +250,9 @@
     else if (doneToday) { d.textContent = T("rt_done_today"); d.disabled = true; }
     else d.textContent = T("rt_done");
     $("rp-cel").hidden = !msg; $("rp-msg").textContent = msg;
+    var lb = $("rplog"); if (lb) lb.hidden = !(doneToday && td >= e.start);
+    if (amtE !== e) closeAmt();
+    drawGraph(e);
     var ext = $("rp-ext"), opts = $("rp-opts"); opts.innerHTML = "";
     var list = extOpts(e, t);
     ext.hidden = !(isFin && list.length);
@@ -310,7 +314,98 @@
     box.innerHTML = ""; box.className = ""; if (lgd) lgd.hidden = !grid;
     if (!grid) { box.appendChild(mbar(e)); return; }
     box.className = "grid"; box.setAttribute("role", "img"); box.setAttribute("aria-label", T("rt_done_of").replace("{d}", n).replace("{t}", e.total));
-    for (var i = 0; i < e.total; i++) box.appendChild(el("i", i < n ? "done" : (i === n && nowOk ? "now" : ""), String(i + 1)));
+    for (var i = 0; i < e.total; i++) { var bx = el("i", i < n ? "done" : (i === n && nowOk ? "now" : ""), String(i + 1)); if (i < n) bx.setAttribute("data-k", i); box.appendChild(bx); }
+  }
+
+  /* ---- amounts (optional number per day) and the graph, in the progress window ---- */
+  function sv(tag, at, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (var k in at) n.setAttribute(k, at[k]); if (text != null) n.textContent = text; return n; }
+  function openAmt(day, isNew) {
+    var e = state.list[act], w = $("rp-amt"); if (!e || !w) return;
+    amtE = e; amtDay = day; amtNew = isNew;
+    $("rpa-title").textContent = isNew ? T("rt_amt_h") : T("rt_amt_edit").replace("{n}", e.done.indexOf(day) + 1);
+    $("rpa-n").value = (!isNew && e.amts && e.amts[day]) ? e.amts[day] : "";
+    $("rpa-u").value = e.unit || "";
+    $("rpa-err").textContent = "";
+    $("rpa-skip").textContent = T(isNew ? "rt_amt_skip" : "rt_amt_cancel");
+    w.hidden = false;
+    try { $("rpa-n").focus({ preventScroll: true }); } catch (x) {}
+  }
+  function closeAmt() { var w = $("rp-amt"); if (w) w.hidden = true; amtE = null; amtDay = ""; }
+  function busy(v) { ["rpa-save", "rpa-skip", "rpdone"].forEach(function (i) { var b = $(i); if (b) b.disabled = v; }); }
+  function saveUnit(e, unit) {   /* the unit is remembered per training */
+    var c = sb(); if (!c || !unit || unit === e.unit) return Promise.resolve();
+    return c.from("enrollments").update({ unit: unit }).eq("id", e.dbid).then(function (r) { if (!r.error) e.unit = unit; }, function () {});
+  }
+  function completeDone(e, amount, unit) {   /* saves today's check-in (with the optional amount) and the points */
+    var td = today(), c = sb(), id = uid();
+    if (!e || fin(e) || td < e.start || e.done.indexOf(td) > -1) return;
+    if (!c || !id) { fail(); return; }
+    busy(true);
+    var b0 = beltIdx(pts()), row = { enrollment_id: e.dbid, user_id: id, day: td };
+    if (amount) row.amount = amount;
+    c.from("check_ins").insert(row).then(function (r) {
+      if (r.error && r.error.code !== "23505") { busy(false); fail(); renderProg(); return; }
+      if (e.done.indexOf(td) < 0) e.done.push(td);
+      if (amount) { if (!e.amts) e.amts = {}; e.amts[td] = amount; }
+      return saveUnit(e, amount ? unit : "").then(function () { return addPoint(e, td); }).then(function (ok) {
+        busy(false); closeAmt();
+        if (!ok) fail();
+        badge(); log("done", e); haptic("success");
+        msg = (beltUp(b0) + " " + cheer(e)).trim();
+        renderProg();
+      });
+    }, function () { busy(false); fail(); renderProg(); });
+  }
+  function editAmount(e, day, n, u) {   /* changes the amount of a day that is already done */
+    var c = sb(); if (!c) { fail(); return; }
+    busy(true);
+    c.from("check_ins").update({ amount: n }).eq("enrollment_id", e.dbid).eq("day", day).select("day").then(function (r) {
+      if (r.error || !r.data || !r.data.length) { busy(false); fail(); return; }
+      if (!e.amts) e.amts = {}; e.amts[day] = n;
+      return saveUnit(e, u).then(function () { busy(false); closeAmt(); haptic("tap"); msg = ""; renderProg(); });
+    }, function () { busy(false); fail(); });
+  }
+  function saveAmt(skip) {
+    var e = state.list[act]; if (!e) return;
+    if (skip) { if (amtNew) completeDone(e, 0, ""); else closeAmt(); return; }
+    var n = Math.round(+$("rpa-n").value), u = $("rpa-u").value.replace(/\s+/g, " ").trim(), er = $("rpa-err");
+    if (!(n > 0 && n <= 1000000)) { er.textContent = T(amtNew ? "rt_amt_e1" : "rt_amt_e1b"); return; }
+    if (!u) { er.textContent = T("rt_amt_e2"); return; }
+    if (amtNew) completeDone(e, n, u); else editAmount(e, amtDay, n, u);
+  }
+  function drawGraph(e) {   /* bars per day or running total, numbers above the bars and the dots; last 30 done days */
+    var box = $("rp-gph"); if (!box) return;
+    var days = e.done, n = days.length, has = false, i;
+    for (i = 0; i < n; i++) if (e.amts && e.amts[days[i]]) has = true;
+    box.hidden = !has; if (!has) return;
+    $("rpg-bar").className = gmode === "bar" ? "on" : ""; $("rpg-tot").className = gmode === "tot" ? "on" : "";
+    var cum = [], c = 0, best = 0, a;
+    for (i = 0; i < n; i++) { a = (e.amts && e.amts[days[i]]) || 0; c += a; cum.push(c); if (a > best) best = a; }
+    var from = Math.max(0, n - 30), m = n - from, vals = [], mx = 1;
+    for (i = from; i < n; i++) { var v = gmode === "bar" ? ((e.amts && e.amts[days[i]]) || 0) : cum[i]; vals.push(v); if (v > mx) mx = v; }
+    var W = 400, H = 170, L = 44, R = 10, top = 22, B = 140, sx = (W - L - R) / m, lab = m > 16 ? Math.ceil(m / 10) : 1, xs = m > 12 ? Math.ceil(m / 10) : 1;
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T("rt_gr_alt") }), pts = [], k, x, y;
+    svg.appendChild(sv("line", { x1: L, y1: B, x2: W - R, y2: B, stroke: "currentColor", "stroke-width": 2 }));
+    svg.appendChild(sv("text", { x: L - 6, y: top + 4, "text-anchor": "end", fill: "currentColor", "font-size": 11 }, String(mx)));
+    for (k = 0; k < m; k++) {
+      x = L + k * sx + sx / 2;
+      if (k % xs === 0) svg.appendChild(sv("text", { x: x, y: 158, "text-anchor": "middle", fill: "currentColor", "font-size": 11 }, String(from + k + 1)));
+      y = B - (B - top) * vals[k] / mx;
+      if (gmode === "bar") {
+        if (!(e.amts && e.amts[days[from + k]])) continue;
+        svg.appendChild(sv("rect", { x: L + k * sx + sx * .15, y: y, width: sx * .7, height: B - y, fill: "currentColor" }));
+        if (k % lab === 0) svg.appendChild(sv("text", { x: x, y: y - 4, "text-anchor": "middle", fill: "currentColor", "font-size": 11, "font-weight": 600 }, String(vals[k])));
+      } else pts.push([x, y, k]);
+    }
+    if (gmode === "tot") {
+      svg.appendChild(sv("polyline", { points: pts.map(function (p) { return p[0] + "," + p[1]; }).join(" "), fill: "none", stroke: "currentColor", "stroke-width": 2.5 }));
+      pts.forEach(function (p) {
+        svg.appendChild(sv("circle", { cx: p[0], cy: p[1], r: m > 16 ? 3 : 4, fill: "currentColor" }));
+        if (p[2] % lab === 0 || p[2] === m - 1) svg.appendChild(sv("text", { x: p[0], y: p[1] - 8, "text-anchor": "middle", fill: "currentColor", "font-size": 11, "font-weight": 600 }, String(vals[p[2]])));
+      });
+    }
+    var out = $("rpg-svg"); out.innerHTML = ""; out.appendChild(svg);
+    $("rpg-stats").textContent = T("rt_gr_stats").replace("{t}", function () { return c; }).replace("{u}", function () { return e.unit || ""; }).replace("{b}", function () { return best; });
   }
 
   /* ---- share: text (no web address inside) + the link added once at the end ---- */
@@ -464,7 +559,7 @@
   function loadMine() {
     var c = sb(), id = uid(); if (!c || !id) return Promise.resolve();
     return Promise.all([
-      c.from("enrollments").select("id,training_id,start_date,total_days,created_at,check_ins(day)").eq("user_id", id).order("created_at", { ascending: true }),
+      c.from("enrollments").select("id,training_id,start_date,total_days,unit,created_at,check_ins(day,amount)").eq("user_id", id).order("created_at", { ascending: true }),
       c.from("profiles").select("display_name,contact").eq("id", id).maybeSingle(),
       c.from("points_log").select("day,training_id,points").eq("user_id", id)
     ]).then(function (rs) {
@@ -475,8 +570,10 @@
       state.err = false; state.loaded = true;
       if (pr && pr.data) { state.name = pr.data.display_name || ""; state.contact = pr.data.contact || ""; }
       state.list = (er.data || []).map(function (x) {
+        var ci = (x.check_ins || []).slice().sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; }), am = {};
+        ci.forEach(function (k) { if (k.amount) am[k.day] = k.amount; });
         return { dbid: x.id, id: x.training_id, total: x.total_days, start: x.start_date, created: String(x.created_at).slice(0, 10), name: state.name, contact: state.contact,
-          done: (x.check_ins || []).map(function (k) { return k.day; }).sort() };
+          unit: x.unit || "", amts: am, done: ci.map(function (k) { return k.day; }) };
       });
       var n = $("rtnm"); if (n && !n.value) n.value = state.name;
       var ct = $("rtct2"); if (ct && !ct.value) ct.value = state.contact;
@@ -544,7 +641,7 @@
     c.from("enrollments").insert({ user_id: id, training_id: p.id, start_date: start, total_days: 1 }).select("id,created_at").single().then(function (r) {
       if (r.error && r.error.code === "23505") return loadMine().then(added);
       if (r.error || !r.data) { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); return; }
-      var e = { dbid: r.data.id, id: p.id, total: 1, done: [], start: start, created: today(), name: state.name, contact: state.contact };
+      var e = { dbid: r.data.id, id: p.id, total: 1, done: [], amts: {}, unit: "", start: start, created: today(), name: state.name, contact: state.contact };
       state.list.push(e); log("accept", e); track("accepted", p.id); added();
     }, function () { try { localStorage.setItem("rt_pending", JSON.stringify(p)); } catch (e) {} fail(); });
   }
@@ -558,31 +655,29 @@
       b.disabled = false;
       if (r.error || !r.data) { fail(); return; }
       state.name = name; state.contact = contact;
-      state.list.push({ dbid: r.data.id, id: cur.id, total: 1, done: [], start: start, created: today(), name: name, contact: contact });
+      state.list.push({ dbid: r.data.id, id: cur.id, total: 1, done: [], amts: {}, unit: "", start: start, created: today(), name: name, contact: contact });
       var up = { contact: contact || null }; if (name) up.display_name = name;
       c.from("profiles").update(up).eq("id", id).then(function () {}, function () {});
       started(start, tmr);
     }, function () { b.disabled = false; fail(); });
   });
-  on("rpdone", "click", function () {
-    var e = state.list[act], td = today(), c = sb(), id = uid(), b = this;
+  on("rpdone", "click", function () {   /* opens the optional amount window; Skip marks the day done without a number */
+    var e = state.list[act], td = today();
     if (!e || fin(e) || td < e.start || e.done.indexOf(td) > -1) return;
-    if (!c || !id) { fail(); return; }
-    b.disabled = true;
-    var b0 = beltIdx(pts());
-    c.from("check_ins").insert({ enrollment_id: e.dbid, user_id: id, day: td }).then(function (r) {
-      if (r.error && r.error.code !== "23505") { fail(); renderProg(); return; }
-      if (e.done.indexOf(td) < 0) e.done.push(td);
-      return addPoint(e, td).then(function (ok) {
-        if (!ok) fail();
-        badge(); log("done", e); haptic("success");
-        var n = e.done.length;
-        msg = fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n);
-        msg = (beltUp(b0) + " " + msg).trim();
-        renderProg();
-      });
-    }, function () { fail(); renderProg(); });
+    if ($("rp-amt")) openAmt(td, true); else completeDone(e, 0, "");
   });
+  on("rplog", "click", function () { var e = state.list[act]; if (e && e.done.indexOf(today()) > -1) openAmt(today(), false); });
+  on("rpa-save", "click", function () { saveAmt(false); });
+  on("rpa-skip", "click", function () { saveAmt(true); });
+  on("rpa-n", "input", function () { $("rpa-err").textContent = ""; });
+  on("rpa-u", "input", function () { $("rpa-err").textContent = ""; });
+  on("rpg-bar", "click", function () { gmode = "bar"; var e = state.list[act]; if (e) drawGraph(e); });
+  on("rpg-tot", "click", function () { gmode = "tot"; var e = state.list[act]; if (e) drawGraph(e); });
+  on("rp-days", "click", function (ev) {   /* tap a done day to change its amount */
+    var b = ev.target.closest ? ev.target.closest("i[data-k]") : null, e = state.list[act]; if (!b || !e) return;
+    var d = e.done[+b.getAttribute("data-k")]; if (d) openAmt(d, false);
+  });
+  dlg.addEventListener("close", closeAmt);
   on("rp-opts", "change", function (ev) {
     var v = ev.target.value, e = state.list[act], c = sb(); if (!e) return;
     if (v === "n") { dlg.close(); return; }

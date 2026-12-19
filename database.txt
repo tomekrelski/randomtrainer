@@ -1,6 +1,6 @@
 Random Trainer: database notes (Supabase, public schema)
 Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
-marketing added 18 Dec 2026. Refresh it when the database changes:
+marketing added 18 Dec 2026, progress amounts added 19 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -28,9 +28,11 @@ booking_private   booking_id, price, paid (bool), method, admin_note
 TRAININGS (free random trainings)
 trainings         id, active (bool), category, difficulty, hazard, extend, video_url, en, es, pl (jsonb), updated_at
                   Used by: random-training.js (reads), admin.js (Trainings tab)
-enrollments       id, user_id, training_id, start_date, total_days, created_at
+enrollments       id, user_id, training_id, start_date, total_days, created_at, unit (text, max 20; added 19 Dec 2026)
+                  unit = what the person counts in this training (for example push-ups), typed once
                   Used by: random-training.js (accepted trainings in the profile)
-check_ins         id, enrollment_id, user_id, day, created_at
+check_ins         id, enrollment_id, user_id, day, created_at, amount (integer, optional; added 19 Dec 2026)
+                  amount = the number the person did that day. Own rows can be updated (step13-progress.sql).
                   Used by: random-training.js (days marked as done)
 points_log        id, user_id, day (date), training_id, points (10), created_at
                   One row per training per day done. Unique on user_id + day + training_id. Deleting a training

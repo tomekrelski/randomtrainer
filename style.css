@@ -513,3 +513,23 @@
   .pf .binfo .lbl { display: block; font-size: .8rem; color: var(--muted); }
   .pf .binfo b { display: block; font-size: 1.25rem; line-height: 1.2; }
   .pf .binfo .mbar { margin-top: 10px; }
+
+  /* ---- amounts and graph in the progress window ---- */
+  #rt .grid i.done { cursor: pointer; }
+  #rt .amtw { border: 2px solid var(--ink); border-radius: 18px; padding: 12px 14px; margin: 12px 0 0; }
+  #rt .amtw[hidden], #rt .gph[hidden] { display: none; }
+  #rt .amth { margin: 0 0 8px; font-weight: 600; font-size: .95rem; max-width: none; }
+  #rt .amtr { display: flex; gap: 8px; }
+  #rt .amtr input { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+  #rt .amtr input:first-child { width: 110px; flex: none; }
+  #rt .amtr input:last-child { flex: 1; }
+  #rt .amtr input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #rt .amtw .err { margin: 8px 0 0; }
+  #rt .amtw .qnav { margin-top: 10px; }
+  #rt .amtw .qnav .qn { padding: 10px 18px; font-size: .9rem; }
+  #rt .gph { margin: 18px 0 0; color: var(--ink); }
+  #rt .gtog { display: flex; gap: 6px; margin: 0 0 6px; }
+  #rt .gtog button { font: inherit; font-size: .8rem; font-weight: 600; color: var(--ink); background: var(--bg); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+  #rt .gtog button.on { background: var(--ink); color: var(--bg); }
+  #rt .gph svg { width: 100%; height: auto; display: block; }
+  #rt .gph .gs { margin: 6px 0 0; font-size: .85rem; color: var(--muted); max-width: none; }
