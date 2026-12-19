@@ -2,8 +2,8 @@
    Only logged-in people can report. Needs step14-reports.sql. The texts and styles are inside this file. */
 (function () {
   var $ = function (i) { return document.getElementById(i); };
-  var card = $("rc-care"), del = $("rpdel");   /* index: rolled card; profile: progress window */
-  if (!card && !del) return;
+  var card = $("rc-care"), foot = $("rp-foot");   /* index: rolled card; profile: progress window */
+  if (!card && !foot) return;
 
   var L = {
     en: { link: "Report a problem", h: "Report a problem", fr: "Training: {t}", lbl: "What is wrong?", ph: "For example: a spelling mistake, unclear text, something unsafe…",
@@ -40,7 +40,7 @@
   var link = document.createElement("button"); link.type = "button"; link.className = "qb"; link.id = "rc-rep";
   p.appendChild(link);
   if (card) card.parentNode.insertBefore(p, card.nextSibling);
-  else del.parentNode.parentNode.insertBefore(p, del.parentNode);   /* above "Delete this training" */
+  else { p.style.margin = "0"; foot.appendChild(p); }   /* bottom of the progress window */
 
   /* the window */
   var dlg = document.createElement("dialog"); dlg.id = "rep"; dlg.setAttribute("aria-labelledby", "rep-h");
