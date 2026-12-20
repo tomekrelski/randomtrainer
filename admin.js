@@ -30,7 +30,7 @@
     if (!s) { out("Log in on the main page first, then open this page again."); return; }
     return sb.rpc("is_admin").then(function (a) {
       if (a.error || a.data !== true) { out("This account has no admin access."); return; }
-      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("ov"); load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); setInterval(function () { loadReq(); loadAccts(); loadToday(); }, 60000);
+      $("ad-mail").textContent = s.user.email; show("ad-in"); setTab("ov"); load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); loadProfs(); setInterval(function () { loadReq(); loadAccts(); loadToday(); }, 60000);
     });
   }, function () { out("Could not check the login. Please try again."); });
 
@@ -176,6 +176,32 @@
     sel.value = keep && clientById(keep) ? keep : "all";
   }
 
+  /* ---- account details (phone, city, about me) from admin_users(), shown in Clients and Today (step 17) ---- */
+  var profs = {};
+  function digitsOf(v) { return String(v || "").replace(/[^\d]/g, ""); }
+  function waOf(v) {   /* WhatsApp number from a phone text, or "" if it is not a phone */
+    var c = String(v || "").trim(), d = digitsOf(c);
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c) || d.length < 9 || !/^[+\d\s().-]+$/.test(c)) return "";
+    return /^(\+|00)/.test(c) ? d.replace(/^00/, "") : (d.length === 9 ? "34" + d : d);
+  }
+  function samePhone(a, b) { var x = digitsOf(a), y = digitsOf(b); return !!x && !!y && x.slice(-9) === y.slice(-9); }
+  function addMore(parent, u, skipPhone, prefix) {   /* up to two small lines: city + phone, then about me */
+    if (!u) return;
+    var a = [];
+    if (u.city) a.push("\uD83D\uDCCD " + u.city);
+    if (u.phone && !skipPhone) a.push("\uD83D\uDCDE " + u.phone);
+    if (a.length) { var s1 = document.createElement("span"); s1.textContent = (prefix || "") + a.join(" · "); parent.appendChild(s1); }
+    var t = String(u.about || "").replace(/\s+/g, " ").trim();
+    if (t) { if (t.length > 80) t = t.slice(0, 79) + "\u2026"; var s2 = document.createElement("span"); s2.textContent = (a.length || !prefix ? "" : prefix) + "\u201C" + t + "\u201D"; parent.appendChild(s2); }
+  }
+  function loadProfs() {   /* needs admin_users() (step10-users.sql); without it the extra lines are simply not shown */
+    sb.rpc("admin_users").then(function (r) {
+      if (r.error || !r.data) { console.warn("profiles:", r.error ? r.error.message : "no data"); return; }
+      profs = {}; r.data.forEach(function (u) { profs[u.id] = u; });
+      drawClients(); drawToday();
+    }, function () {});
+  }
+
   /* ---- clients list ---- */
   function drawClients() {
     var q = $("cl-q").value.trim().toLowerCase(), box = $("cl-list"), n = 0; box.innerHTML = "";
@@ -190,6 +216,7 @@
       var s1 = document.createElement("span"); s1.textContent = [c.phone, c.email, c.source].filter(Boolean).join(" · ");
       var s2 = document.createElement("span"); s2.textContent = cnt + " session" + (cnt === 1 ? "" : "s") + " · paid " + eur(got) + (owed ? " · unpaid " + eur(owed) : "") + (c.user_id ? " · account linked ✓" : c.email ? " · not linked yet" : " · no email, cannot link");
       d.appendChild(b); if (s1.textContent) d.appendChild(s1); d.appendChild(s2);
+      addMore(d, c.user_id ? profs[c.user_id] : null, samePhone(c.phone, c.user_id && profs[c.user_id] ? profs[c.user_id].phone : ""), "Account: ");
       if (c.notes) { var s3 = document.createElement("span"); s3.textContent = c.notes; d.appendChild(s3); }
       row.appendChild(d);
       var bt = document.createElement("div"); bt.className = "b";
@@ -515,28 +542,41 @@
     });
   }
 
-  /* who accepted which training today (view today_activity: day, display_name, contact, training, created_at) */
+  /* who did which training today (admin_today(): day, display_name, contact, training, created_at, user_id; step17-admin-details.sql) */
+  var todayList = [];
   function loadToday() {
-    sb.from("today_activity").select("display_name,contact,training,created_at").order("created_at", { ascending: true }).then(function (r) {
-      var box = $("ov-td"); box.innerHTML = "";
-      function note(t) { var e = document.createElement("p"); e.className = "sum"; e.textContent = t; box.appendChild(e); }
-      if (r.error) { console.warn("today:", r.error.message); $("ov-tdc").textContent = ""; note("Could not load today's activity."); return; }
-      var list = r.data || []; $("ov-tdc").textContent = list.length ? "(" + list.length + ")" : "";
-      if (!list.length) { note("Nobody has accepted a training today yet."); return; }
-      list.forEach(function (x) {
-        var d = new Date(String(x.created_at).replace(" ", "T").replace(/(\.\d{3})\d*/, "$1").replace(/([+-]\d\d)$/, "$1:00")), tm = isNaN(d.getTime()) ? "" : ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-        var c = String(x.contact || "").trim(), digits = c.replace(/[^\d]/g, ""), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), ph = !mail && digits.length >= 9 && /^[+\d\s().-]+$/.test(c);
-        var row = document.createElement("div"), t = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), bt = document.createElement("div");
-        row.className = "row"; t.className = "t"; bt.className = "b";
-        b.textContent = (tm ? tm + "  " : "") + (x.display_name || "Someone"); sp.textContent = "accepted “" + (x.training || "a training") + "”" + (c ? " · " + c : "");
-        t.appendChild(b); t.appendChild(sp); row.appendChild(t);
-        function link(label, href) { var a = document.createElement("a"); a.className = "qn alt sm"; a.textContent = label; a.href = href; a.target = "_blank"; a.rel = "noopener"; bt.appendChild(a); }
-        if (ph) { var num = /^(\+|00)/.test(c) ? digits.replace(/^00/, "") : (digits.length === 9 ? "34" + digits : digits); link("WhatsApp", "https://wa.me/" + num); }
-        if (mail) link("Email", "mailto:" + c);
-        if (bt.children.length) row.appendChild(bt);
-        box.appendChild(row);
-      });
-    }, function () { $("ov-td").textContent = "Could not load today's activity."; });
+    function ok(list) { todayList = list || []; drawToday(); }
+    function fail() { $("ov-tdc").textContent = ""; $("ov-td").textContent = ""; var e = document.createElement("p"); e.className = "sum"; e.textContent = "Could not load today's activity."; $("ov-td").appendChild(e); }
+    sb.rpc("admin_today").then(function (r) {
+      if (!r.error) { ok(r.data); return; }
+      console.warn("admin_today:", r.error.message, "(using the old view; run step17-admin-details.sql)");
+      sb.from("today_activity").select("display_name,contact,training,created_at").order("created_at", { ascending: true }).then(function (o) {
+        if (o.error) { console.warn("today:", o.error.message); fail(); return; }
+        ok(o.data);
+      }, fail);
+    }, fail);
+  }
+  function drawToday() {
+    var box = $("ov-td"); box.innerHTML = "";
+    function note(t) { var e = document.createElement("p"); e.className = "sum"; e.textContent = t; box.appendChild(e); }
+    var list = todayList; $("ov-tdc").textContent = list.length ? "(" + list.length + ")" : "";
+    if (!list.length) { note("Nobody has done a training today yet."); return; }
+    list.forEach(function (x) {
+      var d = new Date(String(x.created_at).replace(" ", "T").replace(/(\.\d{3})\d*/, "$1").replace(/([+-]\d\d)$/, "$1:00")), tm = isNaN(d.getTime()) ? "" : ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+      var c = String(x.contact || "").trim(), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c), wa = waOf(c), u = x.user_id ? profs[x.user_id] : null;
+      var row = document.createElement("div"), t = document.createElement("div"), b = document.createElement("b"), sp = document.createElement("span"), bt = document.createElement("div");
+      row.className = "row"; t.className = "t"; bt.className = "b";
+      b.textContent = (tm ? tm + "  " : "") + (x.display_name || "Someone"); sp.textContent = "did \u201C" + (x.training || "a training") + "\u201D" + (c ? " · " + c : "");
+      t.appendChild(b); t.appendChild(sp);
+      addMore(t, u, !!(u && (samePhone(u.phone, c) || !u.phone)) , "");
+      row.appendChild(t);
+      function link(label, href) { var a = document.createElement("a"); a.className = "qn alt sm"; a.textContent = label; a.href = href; a.target = "_blank"; a.rel = "noopener"; bt.appendChild(a); }
+      if (!wa && u) wa = waOf(u.phone);   /* contact is an email or empty: use the phone from My details */
+      if (wa) link("WhatsApp", "https://wa.me/" + wa);
+      if (mail) link("Email", "mailto:" + c);
+      if (bt.children.length) row.appendChild(bt);
+      box.appendChild(row);
+    });
   }
   function loadClicks() {
     sb.from("click_days").select("day,kind,n").then(function (r) {
@@ -592,7 +632,7 @@
     box.appendChild(svg);
   }
   $("ov-gr").addEventListener("change", drawClicks);
-  $("ov-refresh").addEventListener("click", function () { load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); });
+  $("ov-refresh").addEventListener("click", function () { load(); loadClients(); loadSessions(); loadReq(); loadAccts(); loadClicks(); loadToday(); loadProfs(); });
 
   function drawTr() {
     var box = $("ov-tr"); box.innerHTML = "";

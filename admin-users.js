@@ -91,6 +91,10 @@
       s.appendChild(dot(bn));
       s.appendChild(document.createTextNode(bn + " belt · " + u.points + " Panda points · " + u.done_count + " done · streak " + streakOf(days[u.id]) + " · " + u.accepted_count + " accepted · last training " + fd(u.last_done)));
       t.appendChild(s);
+      var pl = [u.city ? "\uD83D\uDCCD " + u.city : "", u.phone ? "\uD83D\uDCDE " + u.phone : ""].filter(Boolean).join(" · ");
+      if (pl) t.appendChild(h("span", "", pl));
+      var ab = String(u.about || "").replace(/\s+/g, " ").trim();
+      if (ab) t.appendChild(h("span", "", "\u201C" + (ab.length > 80 ? ab.slice(0, 79) + "\u2026" : ab) + "\u201D"));
       var d = h("button", "qn alt sm", "Details"); d.type = "button";
       d.addEventListener("click", function () { openDetail(u); });
       b.appendChild(d); r.appendChild(t); r.appendChild(b); box.appendChild(r);
