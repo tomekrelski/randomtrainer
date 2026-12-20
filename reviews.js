@@ -74,9 +74,11 @@
     "#rvw .rvb{padding:0 16px 14px}" +
     "#rvw .rvbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;margin:4px 0 8px}" +
     "#rvw .rvbar select{font:inherit;font-size:.85rem;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:5px 10px;max-width:100%}" +
-    "#rvw .rvch{display:flex;flex-wrap:wrap;gap:6px}" +
-    "#rvw .rvch button{font:inherit;font-size:.85rem;font-weight:600;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer;min-width:34px}" +
+    "#rvw .rvch{display:flex;flex-wrap:nowrap;gap:4px;width:100%}" +
+    "#rvw .rvch button{flex:1 1 0;min-width:0;font:inherit;font-size:.85rem;font-weight:600;color:var(--ink);background:var(--bg);border:2px solid var(--ink);border-radius:999px;padding:2px 0;cursor:pointer;text-align:center}" +
+    "#rvw .rvch button.all{flex:0 0 auto;padding:2px 12px}" +
     "#rvw .rvch button.on{background:var(--ink);color:var(--bg)}" +
+    "@media (max-width:360px){#rvw .rvch button{font-size:.78rem}#rvw .rvch button.all{padding:2px 9px}}" +
     "#rvw .rvi{border-top:2px solid #e5e5e5;padding:10px 0}" +
     "#rvw .rvi:first-child{border-top:0}" +
     "#rvw .rvi.hid{opacity:.6}" +
@@ -153,7 +155,7 @@
     fillSel("rvw-fs", [["new", T("snew")], ["old", T("sold")], ["hi", T("shi")], ["lo", T("slo")]], F.so);
     var ch = $("rvw-chips"); ch.textContent = "";
     ["all", "5", "4", "3", "2", "1"].forEach(function (v) {
-      var b = h("button", F.pa === v ? "on" : "", v === "all" ? T("all") : v); b.type = "button";
+      var b = h("button", (F.pa === v ? "on" : "") + (v === "all" ? (F.pa === v ? " all" : "all") : ""), v === "all" ? T("all") : v); b.type = "button";
       b.setAttribute("aria-pressed", F.pa === v ? "true" : "false"); b.setAttribute("aria-label", v === "all" ? T("fpa") : F2(T("of5"), { r: v }));
       b.addEventListener("click", function () { F.pa = v; shown = PAGE; drawFilters(); drawList(); }); ch.appendChild(b);
     });
