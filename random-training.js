@@ -354,6 +354,7 @@
         badge(); log("done", e); haptic("success");
         msg = (beltUp(b0) + " " + cheer(e)).trim();
         renderProg();
+        document.dispatchEvent(new Event("rt-done"));   /* reviews.js checks again if the person can write a review now */
       });
     }, function () { busy(false); fail(); renderProg(); });
   }

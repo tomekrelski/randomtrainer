@@ -89,7 +89,10 @@
     "#rvw .rvx{margin:4px 0 0;font-size:.95rem;white-space:pre-wrap;overflow-wrap:anywhere;max-width:none}" +
     "#rvw .rvm{font-size:.78rem;color:var(--muted)}" +
     "#rvw .rvtag{display:inline-block;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:600}" +
-    "#rvw .rvbt{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px}" +
+    "#rvw .rvbt{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:6px;align-items:center}" +
+    "#rvw .rvbt .rve,#rvw .rvbt .rvdl{font:inherit;font-weight:600;font-size:.85rem;border:2px solid;border-radius:999px;padding:5px 16px;cursor:pointer}" +
+    "#rvw .rvbt .rve{background:#f5c400;border-color:#f5c400;color:#000}" +
+    "#rvw .rvbt .rvdl{background:#d62828;border-color:#d62828;color:#fff}" +
     "#rvw .rvl{background:none;border:0;font:inherit;font-size:.85rem;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px 0}" +
     "#rvw .rvmore{text-align:center;margin:6px 0 0}" +
     "#rvw .rvact{margin:10px 0 0;text-align:center}" +
@@ -221,8 +224,8 @@
       if (r.hidden) it.appendChild(h("p", "rvm", T("hid")));
       var ac = h("div", "rvbt");
       if (r.mine) {
-        var e = h("button", "rvl", T("edit")); e.type = "button"; e.addEventListener("click", openWrite); ac.appendChild(e);
-        var d = h("button", "rvl", T("del")); d.type = "button"; d.addEventListener("click", delMine); ac.appendChild(d);
+        var e = h("button", "rve", T("edit")); e.type = "button"; e.addEventListener("click", openWrite); ac.appendChild(e);
+        var d = h("button", "rvdl", T("del")); d.type = "button"; d.addEventListener("click", delMine); ac.appendChild(d);
       } else {
         var rp = h("button", "rvl", T("rep")); rp.type = "button"; rp.addEventListener("click", function () { reportReview(r); }); ac.appendChild(rp);
       }
@@ -269,6 +272,13 @@
 
   /* events */
   document.addEventListener("rt-training", function () { onTraining(false); });
+  document.addEventListener("rt-done", function () {   /* a day was just saved: check again if writing is allowed now */
+    var t = window.RT_CURRENT, s = sbc(); if (!t || t.id == null || !s || !window.RT_USER) return;
+    var id = t.id, my = req;
+    s.rpc("can_review", { p_training: id }).then(function (r) {
+      if (window.RT_CURRENT && window.RT_CURRENT.id === id && my === req) { can = r.error ? false : r.data === true; drawAct(); }
+    }, function () {});
+  });
   document.addEventListener("rt-auth", function () { askedId = null; onTraining(true); });
   new MutationObserver(function () { drawAll(); if (dlg.open) texts(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
