@@ -207,7 +207,7 @@
   }
 
   function renderCard() {
-    var t = cur, a = tx(t); window.RT_CURRENT = t;   /* reports.js reads the training on the card */
+    var t = cur, a = tx(t); window.RT_CURRENT = t;   /* reports.js reads the training on the card */ document.dispatchEvent(new Event("rt-training"));   /* reviews.js reloads */
     $("rc-cat").textContent = T("rt_c_" + t.c.replace(/[^A-Za-z]/g, ""));
     $("rc-lvl").textContent = T("rt_d_" + t.d);
     $("rtct").textContent = a[0]; $("rc-desc").textContent = a[2]; $("rc-try").textContent = a[1];
@@ -239,7 +239,7 @@
   function renderProg() {
     var e = state.list[act]; if (!e) return;
     var t = byId(e.id); if (!t) return;
-    window.RT_CURRENT = t;   /* reports.js reads the training of the open progress window */
+    window.RT_CURRENT = t;   /* reports.js reads the training of the open progress window */ document.dispatchEvent(new Event("rt-training"));
     var a = tx(t), td = today(), isFin = fin(e);
     $("rp-for").textContent = T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d);
     $("rp-title").textContent = a[0];

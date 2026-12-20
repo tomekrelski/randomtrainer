@@ -1,4 +1,5 @@
-/* Random Trainer: "Report a problem" on the rolled card (index.html) and in the progress window (profile.html).
+/* Random Trainer: "Report a problem" on the rolled card (index.html) and in the progress window (profile.html);
+   also used for "Report" on a review (window.RT_REPORT, called by reviews.js).
    Only logged-in people can report. Needs step14-reports.sql. The texts and styles are inside this file. */
 (function () {
   var $ = function (i) { return document.getElementById(i); };
@@ -68,14 +69,17 @@
   texts();
   new MutationObserver(texts).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
+  var ctxText = "";   /* set by reviews.js when a review is reported: added in front of the message */
   function open() {
     texts(); $("rep-err").textContent = ""; $("rep-t").value = ""; $("rep-s").disabled = false;
+    $("rep-t").maxLength = ctxText ? Math.max(100, 1000 - ctxText.length - 2) : 1000;
     view(window.RT_USER ? "form" : "login");
     if (!dlg.open) dlg.showModal();
   }
   function close() { if (dlg.open) dlg.close(); }
 
-  link.addEventListener("click", open);
+  link.addEventListener("click", function () { ctxText = ""; open(); });
+  window.RT_REPORT = function (ctx) { ctxText = String(ctx || "").slice(0, 300); open(); };   /* used by reviews.js */
   $("rep-x").addEventListener("click", close); $("rep-c").addEventListener("click", close); $("rep-oc").addEventListener("click", close);
   dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
   $("rep-lb").addEventListener("click", function () { close(); var b = $("lgopen"); if (b) b.click(); });
@@ -85,7 +89,7 @@
     if (!msg) { er.textContent = T("e1"); return; }
     if (!c || !u || !t) { er.textContent = T("e2"); return; }
     er.textContent = ""; $("rep-s").disabled = true;
-    c.from("training_reports").insert({ user_id: u.id, training_id: t.id, training_title: (t.en && t.en[0]) || "", lang: lg(), message: msg.slice(0, 1000) }).then(function (r) {
+    c.from("training_reports").insert({ user_id: u.id, training_id: t.id, training_title: (t.en && t.en[0]) || "", lang: lg(), message: (ctxText ? ctxText + "\n\n" + msg : msg).slice(0, 1000) }).then(function (r) {
       if (r.error) { console.warn("report:", r.error.message); er.textContent = T("e2"); $("rep-s").disabled = false; return; }
       view("ok");
     }, function () { er.textContent = T("e2"); $("rep-s").disabled = false; });

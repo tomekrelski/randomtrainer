@@ -82,6 +82,7 @@
       <button class="qn sm" type="button" id="tb-ov">Overview</button>
       <button class="qn alt sm" type="button" id="tb-rq">Requests</button>
       <button class="qn alt sm" type="button" id="tb-rp">Reports</button>
+      <button class="qn alt sm" type="button" id="tb-rv">Reviews</button>
       <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
       <button class="qn alt sm" type="button" id="tb-us">Users</button>
@@ -129,6 +130,18 @@
       <div id="rp-list"></div>
       <p class="note">A report arrives when a logged-in person presses “Report a problem” on a rolled training. New ones are yellow; a click on a report marks it as seen. “Edit training” opens that training in the editor, in the language the person used.</p>
     </div>
+
+    <div id="tab-rv" hidden>
+      <h2 style="font-size:1.3rem;margin:0 0 12px">Reviews <span id="rv-count" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="fbar">
+        <select id="rv-st" aria-label="Show"><option value="all">All</option><option value="vis">Visible</option><option value="hid">Hidden</option></select>
+        <button class="qn alt sm" type="button" id="rv-ref">Refresh</button>
+      </div>
+      <p class="err" id="rv-err" role="alert"></p>
+      <div id="rv-list"></div>
+      <p class="note">Reviews written by logged-in people who did at least 1 day of a training. “Hide” removes a review from the public list (the author still sees it, marked as hidden); “Show” brings it back. “Edit training” opens that training in the editor.</p>
+    </div>
+
 
     <div id="tab-se" hidden>
       <h2 style="font-size:1.3rem;margin:0 0 12px">Sessions <span id="se-count" style="color:var(--muted);font-weight:400"></span></h2>
@@ -319,5 +332,6 @@
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>
 <script src="admin-reports.js?v=1"></script>
+<script src="admin-reviews.js?v=1"></script>
 </body>
 </html>

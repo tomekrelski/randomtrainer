@@ -1,6 +1,6 @@
 Random Trainer: database notes (Supabase, public schema)
 Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
-marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026. Refresh it when the database changes:
+marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026, reviews added 20 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -48,6 +48,15 @@ training_reports  id (uuid), created_at, user_id, training_id, training_title (E
                   (max 10 per day, checked by can_report()); only the admin can read and change them.
                   Written by: reports.js (index.html). Read by: admin-reports.js through admin_reports()
 
+REVIEWS (step16-reviews.sql, 20 Dec 2026)
+training_reviews  id (uuid), created_at, updated_at, user_id, training_id, rating (0 to 5), comment (optional, max 300),
+                  hidden (bool). One review per person per training (unique on user_id + training_id).
+                  People never read or write the table directly, only through the functions below. A person can review a
+                  training only after at least 1 day of it is done (checked in points_log, so it survives deleting the
+                  training from the profile). Only the admin can read and change rows (hide / show).
+                  Written by: reviews.js through save_review() and delete_review(). Read by: reviews.js through
+                  training_reviews_list(); admin-reviews.js through admin_reviews()
+
 COUNTERS AND ADMIN OVERVIEW
 site_events       id, created_at, kind, training_id, src, ref
                   Anonymous events from the page (random-training.js): shown, skipped, accepted, roll_click, book_click.
@@ -84,3 +93,9 @@ admin_reports()                     admin-reports.js: reports with the person's 
 can_report()                        used by the insert rule of training_reports (limit of 10 reports per day)
 admin_marketing_visits()            admin-marketing.js: visits per day, link name and referrer (admin only)
 admin_marketing_clicks()            admin-marketing.js: Book now and Random training clicks per day and link name (admin only)
+review_belt(user)                   internal: belt number 0 to 5 counted from the total points (same limits as the site)
+can_review(p_training)              reviews.js: true if the logged-in person did at least 1 day of that training
+save_review(p_training, p_rating, p_comment)  reviews.js: writes or changes my own review (max 20 new reviews per day)
+delete_review(p_training)           reviews.js: deletes my own review
+training_reviews_list(p_training)   reviews.js: reviews of one training for everybody, also guests (first name, belt, date)
+admin_reviews()                     admin-reviews.js: all reviews with the person's email and name (admin only)
