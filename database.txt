@@ -1,6 +1,6 @@
 Random Trainer: database notes (Supabase, public schema)
 Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
-marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026, reviews added 20 Dec 2026. Refresh it when the database changes:
+marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026, reviews added 20 Dec 2026 (1 to 5 pandas). Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
 This list does not show which names are tables and which are views, and it does not show the
@@ -49,7 +49,7 @@ training_reports  id (uuid), created_at, user_id, training_id, training_title (E
                   Written by: reports.js (index.html). Read by: admin-reports.js through admin_reports()
 
 REVIEWS (step16-reviews.sql, 20 Dec 2026)
-training_reviews  id (uuid), created_at, updated_at, user_id, training_id, rating (0 to 5), comment (optional, max 300),
+training_reviews  id (uuid), created_at, updated_at, user_id, training_id, rating (1 to 5; step16b-reviews-1to5.sql removed the 0), comment (optional, max 300),
                   hidden (bool). One review per person per training (unique on user_id + training_id).
                   People never read or write the table directly, only through the functions below. A person can review a
                   training only after at least 1 day of it is done (checked in points_log, so it survives deleting the
