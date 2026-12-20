@@ -59,7 +59,7 @@
       var row = document.createElement("div"); row.className = "row" + (t.active ? "" : " off");
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
-      if (hasVid) { var yt = document.createElement("em"); yt.className = "yt"; yt.textContent = "YT"; yt.style.fontStyle = "normal"; yt.title = "Has a video"; b.appendChild(yt); }
+      if (hasVid) { var yt = document.createElement("a"); yt.className = "yt"; yt.textContent = "YT"; yt.title = "Open the video"; var vu = String(t.video_url).trim(); if (/^https:\/\//.test(vu)) { yt.href = vu; yt.target = "_blank"; yt.rel = "noopener noreferrer"; } b.appendChild(yt); }
       var s = document.createElement("span"), x = stats[t.id];
       s.textContent = t.category + " · " + t.difficulty + (t.active ? "" : " · hidden") + untr(t) + (x ? " · shown " + x.shown + ", accepted " + x.accepted + ", skipped " + x.skipped : "");
       d.appendChild(b); d.appendChild(s); row.appendChild(d);
