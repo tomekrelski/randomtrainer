@@ -47,16 +47,19 @@
     }, function () { $("ad-err").textContent = "Could not load the trainings."; });
   }
   function draw() {
-    var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, box = $("ad-list"); box.innerHTML = "";
+    var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, vd = $("ad-vd").value, box = $("ad-list"); box.innerHTML = "";
     var n = 0; shown = [];
     list.forEach(function (t) {
       var title = (t.en && t.en[0]) || "(no title)";
       if (st === "on" && !t.active) return; if (st === "off" && t.active) return;
+      var hasVid = !!(t.video_url && String(t.video_url).trim());
+      if (vd === "yes" && !hasVid) return; if (vd === "no" && hasVid) return;
       if (q && (title + " " + t.category + " " + t.id).toLowerCase().indexOf(q) < 0) return;
       n++; shown.push(t);
       var row = document.createElement("div"); row.className = "row" + (t.active ? "" : " off");
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
+      if (hasVid) { var yt = document.createElement("em"); yt.className = "yt"; yt.textContent = "YT"; yt.style.fontStyle = "normal"; yt.title = "Has a video"; b.appendChild(yt); }
       var s = document.createElement("span"), x = stats[t.id];
       s.textContent = t.category + " · " + t.difficulty + (t.active ? "" : " · hidden") + untr(t) + (x ? " · shown " + x.shown + ", accepted " + x.accepted + ", skipped " + x.skipped : "");
       d.appendChild(b); d.appendChild(s); row.appendChild(d);
@@ -72,7 +75,7 @@
     drawTr();
   }
   function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); return b; }
-  $("ad-q").addEventListener("input", draw); $("ad-st").addEventListener("change", draw);
+  $("ad-q").addEventListener("input", draw); $("ad-st").addEventListener("change", draw); $("ad-vd").addEventListener("change", draw);
 
   /* ---- hide / show / delete ---- */
   function toggle(t) {

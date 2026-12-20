@@ -31,13 +31,18 @@ CODE
                        uses the QR library qrcode-generator from jsDelivr)
   reports.js           "Report a problem" link under the rolled card + its window (logged-in people only;
                        texts and styles are inside the file; loaded by index.html)
+  reviews.js           "Reviews" box (1 to 5 panda heads + optional comment) on the rolled card and in the profile
+                       progress window; write window, chips + Sort, Report link on other people's reviews
+                       (texts and styles are inside the file; loaded by index.html and profile.html; needs
+                       step16-reviews.sql and step16b-reviews-1to5.sql run in Supabase)
+  admin-reviews.js     admin panel: the Reviews tab (filter All / Visible / Hidden, Hide / Show, Edit training)
   marketing.js         counts one anonymous visit per session with the ?src= link name or the
                        referrer domain (loaded by index.html)
 
 LOOK
   style.css            styles for all pages (the admin also has its own styles inside admin.html),
                        including the hamburger menu (.burger, .menu)
-  img/                 panda pictures and other images
+  img/                 panda pictures and other images; panda-head.png is the rating symbol of the reviews
 
 OTHER
   CNAME                custom domain for GitHub Pages (randomtrainer.com). Do not change.
