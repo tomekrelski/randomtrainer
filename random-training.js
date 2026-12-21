@@ -250,6 +250,11 @@
     if (td < e.start) { d.textContent = T("rt_starts_tm"); d.disabled = true; }
     else if (doneToday) { d.textContent = T("rt_done_today"); d.disabled = true; }
     else d.textContent = T("rt_done");
+    var old = $("rprev"); if (old) old.parentNode.removeChild(old);
+    if (rev[e.dbid] && doneToday) {
+      d.hidden = true;
+      var rb = revBtn(e, "qn"); rb.id = "rprev"; rb.addEventListener("click", function () { openReview(e); }); d.parentNode.appendChild(rb);
+    }
     $("rp-cel").hidden = !msg; $("rp-msg").textContent = msg;
     var lb = $("rplog"); if (lb) lb.hidden = !(doneToday && td >= e.start);
     if (amtE !== e) closeAmt();
@@ -352,6 +357,7 @@
         busy(false); closeAmt();
         if (!ok) fail();
         badge(); log("done", e); haptic("success");
+        offerReview(e);
         msg = (beltUp(b0) + " " + cheer(e)).trim();
         renderProg();
         document.dispatchEvent(new Event("rt-done"));   /* reviews.js checks again if the person can write a review now */
@@ -438,9 +444,9 @@
 
   /* ---- row buttons (Done today, Delete) and selecting several trainings, profile page ---- */
   var NX = {
-    en: { del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later.", gone: "This training is no longer available. You can delete it; your points stay." },
-    es: { del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior.", gone: "Este entrenamiento ya no está disponible. Puedes borrarlo; tus puntos se quedan." },
-    pl: { del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później.", gone: "Ten trening nie jest już dostępny. Możesz go usunąć; punkty zostają." }
+    en: { rev: "★ Leave a review", revd: "✓ Reviewed · Edit", del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later.", gone: "This training is no longer available. You can delete it; your points stay." },
+    es: { rev: "★ Deja una opinión", revd: "✓ Opinión guardada · Editar", del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior.", gone: "Este entrenamiento ya no está disponible. Puedes borrarlo; tus puntos se quedan." },
+    pl: { rev: "★ Dodaj opinię", revd: "✓ Opinia dodana · Edytuj", del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później.", gone: "Ten trening nie jest już dostępny. Możesz go usunąć; punkty zostają." }
   };
   function X(k) { var l = lg(); return (NX[l] && NX[l][k]) || NX.en[k]; }
   var sel = {}, vis = [];   /* sel: ticked trainings by database id; vis: the rows shown now */
@@ -448,6 +454,24 @@
   function eByDb(id) { for (var i = 0; i < state.list.length; i++) if (String(state.list[i].dbid) === String(id)) return state.list[i]; return null; }
   function canDone(e) { var td = today(); return !!byId(e.id) && !fin(e) && td >= e.start && e.done.indexOf(td) < 0; }
   function cheer(e) { var n = e.done.length; return fin(e) ? T(e.total > 1 ? "rt_cfin" : "rt_cfin1") : n === 3 ? T("rt_c3") : n === 7 ? T("rt_c7") : T("rt_c1").replace("{n}", n); }
+  /* "Leave a review": offered only right after Done today (kept until the page is reloaded) */
+  var rev = {};   /* by enrollment id: { t: training id, done: review saved } */
+  function redraw() { renderMy(); if (dlg.open && view === "prog") renderProg(); }
+  function offerReview(e) {
+    var c = sb(); if (!c || !window.RT_REVIEW) return;
+    c.rpc("training_reviews_list", { p_training: e.id }).then(function (r) {
+      if (r.error || (r.data || []).some(function (x) { return x.mine; })) return;   /* already reviewed: no button */
+      rev[e.dbid] = { t: e.id, done: false }; redraw();
+    }, function () {});
+  }
+  function openReview(e) { var t = e && byId(e.id); if (t && window.RT_REVIEW) { haptic("tap"); window.RT_REVIEW(t); } }
+  function revBtn(e, cls) {
+    var v = rev[e.dbid], b = el("button", cls + (v.done ? " revd" : " yrev"), X(v.done ? "revd" : "rev")); b.type = "button"; return b;
+  }
+  document.addEventListener("rt-reviewed", function (ev) {
+    Object.keys(rev).forEach(function (k) { if (rev[k].t === ev.detail) rev[k].done = true; });
+    if ($("rm-list")) redraw();
+  });
   function markDone(e) {   /* saves today's check-in; the promise gives true when it worked */
     var c = sb(), id = uid(), td = today();
     if (!c || !id) return Promise.resolve(false);
@@ -466,6 +490,7 @@
       var ok = rs.filter(Boolean).length;
       if (ok < list.length) fail();
       if (ok) { badge(); haptic("success"); if (pm) pm.textContent = (beltUp(b0) + " " + (list.length === 1 ? cheer(list[0]) : X("did").replace("{n}", ok))).trim(); }
+      list.forEach(function (e, i) { if (rs[i]) offerReview(e); });
       sel = {}; renderMy();
     });
   }
@@ -541,7 +566,9 @@
       b.appendChild(el("span", "chgo", T("rt_open")));   /* visible button: the whole row opens the progress */
       main.appendChild(b);
       var ac = el("div", "chact"), tdy = today();   /* green Done today and red Delete under Open progress */
-      if (!fin(e)) {
+      var offer = rev[e.dbid] && e.done.indexOf(tdy) > -1;
+      if (offer) { var br = revBtn(e, "chrev"); br.setAttribute("data-id", e.dbid); ac.appendChild(br); }
+      else if (!fin(e)) {
         var bd = el("button", "chdone", T(e.start > tdy ? "rt_starts_tm" : e.done.indexOf(tdy) > -1 ? "rt_done_today" : "rt_done"));
         bd.type = "button"; bd.setAttribute("data-id", e.dbid); bd.disabled = !canDone(e); ac.appendChild(bd);
       }
@@ -730,7 +757,8 @@
     else if (a === "del") deleteRows(rows);
   });
   on("rm-list", "click", function (ev) {
-    var t0 = ev.target, bd = t0.closest(".chdone"), bx = t0.closest(".chdel");
+    var t0 = ev.target, bd = t0.closest(".chdone"), bx = t0.closest(".chdel"), br = t0.closest(".chrev");
+    if (br) { openReview(eByDb(br.getAttribute("data-id"))); return; }
     if (bd) { var e1 = eByDb(bd.getAttribute("data-id")); if (e1) { haptic("tap"); doneRows([e1]); } return; }
     if (bx) { var e2 = eByDb(bx.getAttribute("data-id")); if (e2) deleteRows([e2]); return; }
     if (t0.closest(".chsel")) return;

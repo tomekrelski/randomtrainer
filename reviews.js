@@ -270,6 +270,16 @@
     } else { can = null; }
   }
 
+  /* opened from the yellow "Leave a review" button (training list or progress window) */
+  window.RT_REVIEW = function (t) {
+    var s = sbc(); if (!s || !t || !window.RT_USER) return;
+    window.RT_CURRENT = t; reset(); askedId = t.id; var my = ++req;
+    s.rpc("training_reviews_list", { p_training: t.id }).then(function (r) {
+      if (my !== req) return;
+      failed = !!r.error; data = r.error ? [] : r.data || []; can = true; drawAll(); openWrite();
+    }, function () {});
+  };
+
   /* events */
   document.addEventListener("rt-training", function () { onTraining(false); });
   document.addEventListener("rt-done", function () {   /* a day was just saved: check again if writing is allowed now */
@@ -322,7 +332,7 @@
     var back = function (msg) { b.disabled = false; b.textContent = T("save"); er.textContent = msg; };
     s.rpc("save_review", { p_training: t.id, p_rating: rate, p_comment: $("rvw-dt").value.trim().slice(0, 300) }).then(function (r) {
       if (r.error) { console.warn("reviews save:", r.error.message); back(T("e_gen")); return; }
-      if (r.data === "ok") { closeW(); b.disabled = false; b.textContent = T("save"); askedId = null; onTraining(true); var d = $("rvw-d"); if (d) d.open = true; return; }
+      if (r.data === "ok") { closeW(); b.disabled = false; b.textContent = T("save"); askedId = null; onTraining(true); var d = $("rvw-d"); if (d) d.open = true; document.dispatchEvent(new CustomEvent("rt-reviewed", { detail: t.id })); return; }
       back(r.data === "not_done" ? T("e_not") : r.data === "limit" ? T("e_lim") : T("e_gen"));
     }, function () { back(T("e_gen")); });
   });
