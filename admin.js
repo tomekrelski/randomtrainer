@@ -39,18 +39,28 @@
     $("ad-err").textContent = "";
     sb.from("trainings").select("id,category,difficulty,hazard,extend,video_url,active,en,es,pl").order("id").then(function (r) {
       if (r.error) { $("ad-err").textContent = "Could not load the trainings."; console.warn(r.error.message); return; }
-      list = r.data || []; draw();
+      list = r.data || []; fillCats(); draw();
       sb.from("training_counts").select("id,shown,accepted,skipped").then(function (s) {
         if (s.error || !s.data) return;
         stats = {}; s.data.forEach(function (x) { stats[x.id] = x; }); draw();
       }, function () {});
     }, function () { $("ad-err").textContent = "Could not load the trainings."; });
   }
+  function fillCats() {   /* category dropdown with the number of trainings in each category */
+    var sel = $("ad-cat"), cur = sel.value, cnt = {}, names = [];
+    list.forEach(function (t) { var c = t.category || "(none)"; if (!(c in cnt)) { cnt[c] = 0; names.push(c); } cnt[c]++; });
+    names.sort(function (a, b) { var i = CATS.indexOf(a), j = CATS.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || (a < b ? -1 : 1); });
+    sel.innerHTML = "";
+    var o = document.createElement("option"); o.value = "all"; o.textContent = "All categories (" + list.length + ")"; sel.appendChild(o);
+    names.forEach(function (c) { var p = document.createElement("option"); p.value = c; p.textContent = c + " (" + cnt[c] + ")"; sel.appendChild(p); });
+    sel.value = (cur && (cur === "all" || cur in cnt)) ? cur : "all";
+  }
   function draw() {
-    var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, vd = $("ad-vd").value, box = $("ad-list"); box.innerHTML = "";
+    var q = $("ad-q").value.trim().toLowerCase(), st = $("ad-st").value, vd = $("ad-vd").value, cg = $("ad-cat").value, box = $("ad-list"); box.innerHTML = "";
     var n = 0; shown = [];
     list.forEach(function (t) {
       var title = (t.en && t.en[0]) || "(no title)";
+      if (cg !== "all" && (t.category || "(none)") !== cg) return;
       if (st === "on" && !t.active) return; if (st === "off" && t.active) return;
       var hasVid = !!(t.video_url && String(t.video_url).trim());
       if (vd === "yes" && !hasVid) return; if (vd === "no" && hasVid) return;
@@ -75,7 +85,7 @@
     drawTr();
   }
   function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); return b; }
-  $("ad-q").addEventListener("input", draw); $("ad-st").addEventListener("change", draw); $("ad-vd").addEventListener("change", draw);
+  $("ad-q").addEventListener("input", draw); $("ad-cat").addEventListener("change", draw); $("ad-st").addEventListener("change", draw); $("ad-vd").addEventListener("change", draw);
 
   /* ---- hide / show / delete ---- */
   function toggle(t) {

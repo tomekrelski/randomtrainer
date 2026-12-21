@@ -36,6 +36,8 @@
   .ad .row.new .t span { color: #444; }
   .ad .tag { display: inline-block; background: #000; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; margin: 0 6px 0 0; vertical-align: middle; }
   .ad .tag.cl { background: #fff; color: #000; border: 2px solid #000; padding: 0 8px; }
+  .ad .row .t span.tag, .ad .row.new .t span.tag { display: inline-block; color: #fff; }
+  .ad .row .t span.tag.cl, .ad .row.new .t span.tag.cl { color: #000; }
   .ad .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
   .ad .sum { font-size: .9rem; color: var(--muted); margin: 0 0 14px; }
   .ad .ovh { margin: 26px 0 8px; font-size: 1.1rem; font-weight: 600; }
@@ -220,6 +222,7 @@
     <h2 style="font-size:1.3rem;margin:0 0 12px">Random trainings <span id="ad-count" style="color:var(--muted);font-weight:400"></span></h2>
     <div class="fbar">
       <input type="text" id="ad-q" placeholder="Search by title, category or number" autocomplete="off">
+      <select id="ad-cat" aria-label="Category"><option value="all">All categories</option></select>
       <select id="ad-st" aria-label="Show"><option value="all">All</option><option value="on">Active</option><option value="off">Hidden</option></select>
       <select id="ad-vd" aria-label="Video"><option value="all">Video: all</option><option value="yes">With video</option><option value="no">No video</option></select>
       <button class="qn sm" type="button" id="ad-new">Add training</button>
@@ -329,7 +332,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="admin.js?v=5"></script>
+<script src="admin.js?v=6"></script>
 <script src="admin-users.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>
