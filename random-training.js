@@ -192,7 +192,11 @@
     var sh = $("rtshuf"), slot = $("rtslot");
     if (!POOL.length) { show("roll"); sh.textContent = T("rt_err"); return; }
     show("roll"); clearTimeout(timer);
-    var n; do { n = Math.floor(Math.random() * POOL.length); } while (POOL.length > 1 && n === last);
+    var mine = {}, free = [];   /* a logged-in person does not get trainings that are already in their list */
+    state.list.forEach(function (e) { mine[e.id] = true; });
+    POOL.forEach(function (t, i) { if (!mine[t.id]) free.push(i); });
+    if (!free.length) POOL.forEach(function (t, i) { free.push(i); });   /* has them all: roll from everything */
+    var n; do { n = free[Math.floor(Math.random() * free.length)]; } while (free.length > 1 && n === last);
     last = n; cur = POOL[n]; track("shown", cur.id); slot.classList.remove("land"); sh.textContent = "";
     logoLetters.forEach(function (s, i) { lswap(s, i * 60); });
     function done() { renderCard(); show("card"); }
@@ -665,7 +669,7 @@
     try { localStorage.removeItem("rt_pending"); } catch (e) {}   /* removed first, so it can never be added twice */
     var pe = $("pf-err"); if (pe) pe.textContent = "";
     var start = today(), have = false;
-    state.list.forEach(function (e) { if (e.id === p.id && e.start === start) have = true; });
+    state.list.forEach(function (e) { if (e.id === p.id) have = true; });
     if (have) return;   /* already in the list */
     function added() { renderMy(); badge(); var m = $("pf-msg"); if (m) m.textContent = T("rt_added"); haptic("success"); }
     c.from("enrollments").insert({ user_id: id, training_id: p.id, start_date: start, total_days: 1 }).select("id,created_at").single().then(function (r) {
