@@ -25,7 +25,7 @@
       snew: "Newest", sold: "Oldest", shi: "Highest rating", slo: "Lowest rating",
       cm: "With comment only", mine: "My review", cnt: "{a} of {b}", empty: "No reviews match these filters.", more: "Show more",
       anon: "Anonymous panda", yours: "Your review", hid: "Hidden by Kung Surf Panda", edit: "Edit", del: "Delete", rep: "Report",
-      write: "Write a review", editb: "Edit your review", needlog: "Log in to write a review", need1: "Do at least 1 day of this training to write a review.",
+      write: "Panda review", editb: "Edit your review", needlog: "Log in to write a review", need1: "Do at least 1 day of this training to write a review.",
       wt: "Write a review", wet: "Edit your review", fr: "Training: {t}", wp: "How many pandas?", wc: "Comment (optional)",
       wph: "What did you like? Keep it short and kind.", save: "Save", cancel: "Cancel", saving: "Saving\u2026", close: "Close",
       e_rate: "Please choose 1 to 5 pandas.", e_not: "Do at least 1 day of this training first.", e_lim: "Too many reviews today. Please try tomorrow.",
@@ -36,7 +36,7 @@
       snew: "M\u00e1s recientes", sold: "M\u00e1s antiguas", shi: "Mejor nota", slo: "Peor nota",
       cm: "Solo con comentario", mine: "Mi opini\u00f3n", cnt: "{a} de {b}", empty: "Ninguna opini\u00f3n coincide con estos filtros.", more: "Mostrar m\u00e1s",
       anon: "Panda an\u00f3nimo", yours: "Tu opini\u00f3n", hid: "Oculta por Kung Surf Panda", edit: "Editar", del: "Borrar", rep: "Informar",
-      write: "Escribir una opini\u00f3n", editb: "Editar tu opini\u00f3n", needlog: "Inicia sesi\u00f3n para escribir una opini\u00f3n", need1: "Haz al menos 1 d\u00eda de este entrenamiento para escribir una opini\u00f3n.",
+      write: "Opini\u00f3n panda", editb: "Editar tu opini\u00f3n", needlog: "Inicia sesi\u00f3n para escribir una opini\u00f3n", need1: "Haz al menos 1 d\u00eda de este entrenamiento para escribir una opini\u00f3n.",
       wt: "Escribir una opini\u00f3n", wet: "Editar tu opini\u00f3n", fr: "Entrenamiento: {t}", wp: "\u00bfCu\u00e1ntos pandas?", wc: "Comentario (opcional)",
       wph: "\u00bfQu\u00e9 te gust\u00f3? Breve y amable.", save: "Guardar", cancel: "Cancelar", saving: "Guardando\u2026", close: "Cerrar",
       e_rate: "Elige de 1 a 5 pandas.", e_not: "Haz primero al menos 1 d\u00eda de este entrenamiento.", e_lim: "Demasiadas opiniones hoy. Int\u00e9ntalo ma\u00f1ana.",
@@ -47,7 +47,7 @@
       snew: "Najnowsze", sold: "Najstarsze", shi: "Najwy\u017csza ocena", slo: "Najni\u017csza ocena",
       cm: "Tylko z komentarzem", mine: "Moja opinia", cnt: "{a} z {b}", empty: "\u017badna opinia nie pasuje do filtr\u00f3w.", more: "Poka\u017c wi\u0119cej",
       anon: "Anonimowa panda", yours: "Twoja opinia", hid: "Ukryta przez Kung Surf Panda", edit: "Edytuj", del: "Usu\u0144", rep: "Zg\u0142o\u015b",
-      write: "Napisz opini\u0119", editb: "Edytuj swoj\u0105 opini\u0119", needlog: "Zaloguj si\u0119, aby napisa\u0107 opini\u0119", need1: "Zr\u00f3b co najmniej 1 dzie\u0144 tego treningu, aby napisa\u0107 opini\u0119.",
+      write: "Opinia pandy", editb: "Edytuj swoj\u0105 opini\u0119", needlog: "Zaloguj si\u0119, aby napisa\u0107 opini\u0119", need1: "Zr\u00f3b co najmniej 1 dzie\u0144 tego treningu, aby napisa\u0107 opini\u0119.",
       wt: "Napisz opini\u0119", wet: "Edytuj swoj\u0105 opini\u0119", fr: "Trening: {t}", wp: "Ile pand?", wc: "Komentarz (opcjonalnie)",
       wph: "Co Ci si\u0119 podoba\u0142o? Kr\u00f3tko i mi\u0142o.", save: "Zapisz", cancel: "Anuluj", saving: "Zapisuj\u0119\u2026", close: "Zamknij",
       e_rate: "Wybierz od 1 do 5 pand.", e_not: "Najpierw zr\u00f3b co najmniej 1 dzie\u0144 tego treningu.", e_lim: "Za du\u017co opinii dzisiaj. Spr\u00f3buj jutro.",
@@ -96,6 +96,7 @@
     "#rvw .rvl{background:none;border:0;font:inherit;font-size:.85rem;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px 0}" +
     "#rvw .rvmore{text-align:center;margin:6px 0 0}" +
     "#rvw .rvact{margin:10px 0 0;text-align:center}" +
+    "#rvw .rvact .qn.yrev{background:#f5c400;border-color:#f5c400;color:#000}#rvw .rvact .yrev .hd{display:inline-block;height:18px;vertical-align:-3px;margin-right:6px}" +
     "#rvw .rvhint{font-size:.85rem;color:var(--muted);margin:0}" +
     "dialog#rvw-dlg{border:2px solid var(--ink);border-radius:24px;padding:0;width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);color:var(--ink);background:var(--bg);overflow:auto;text-align:left}" +
     "dialog#rvw-dlg::backdrop{background:rgba(0,0,0,.55)}" +
@@ -205,7 +206,7 @@
     if (!window.confirm(T("delq"))) return;
     s.rpc("delete_review", { p_training: t.id }).then(function (r) {
       if (r.error) { console.warn("reviews delete:", r.error.message); $("rvw-err").textContent = T("e_gen"); return; }
-      $("rvw-err").textContent = ""; askedId = null; onTraining(true);
+      $("rvw-err").textContent = ""; askedId = null; onTraining(true); document.dispatchEvent(new CustomEvent("rt-unreviewed", { detail: t.id }));
     }, function () { $("rvw-err").textContent = T("e_gen"); });
   }
 
@@ -236,11 +237,11 @@
 
   function drawAct() {
     var w = $("rvw-wr"), hint = $("rvw-hint"), m = myRow();
-    w.hidden = true; hint.hidden = true;
+    w.hidden = true; hint.hidden = true; w.classList.remove("yrev");
     if (window.RT_CURRENT == null) return;
     if (!window.RT_USER) { w.textContent = T("needlog"); w.hidden = false; return; }
     if (m) { w.textContent = T("editb"); w.hidden = false; return; }
-    if (can === true) { w.textContent = T("write"); w.hidden = false; return; }
+    if (can === true) { w.textContent = T("write"); w.insertBefore(head(), w.firstChild); w.classList.add("yrev"); w.hidden = false; return; }
     if (can === false) { hint.textContent = T("need1"); hint.hidden = false; }
   }
 

@@ -250,11 +250,6 @@
     if (td < e.start) { d.textContent = T("rt_starts_tm"); d.disabled = true; }
     else if (doneToday) { d.textContent = T("rt_done_today"); d.disabled = true; }
     else d.textContent = T("rt_done");
-    var old = $("rprev"); if (old) old.parentNode.removeChild(old);
-    if (rev[e.dbid] && doneToday) {
-      d.hidden = true;
-      var rb = revBtn(e, "qn"); rb.id = "rprev"; rb.addEventListener("click", function () { openReview(e); }); d.parentNode.appendChild(rb);
-    }
     $("rp-cel").hidden = !msg; $("rp-msg").textContent = msg;
     var lb = $("rplog"); if (lb) lb.hidden = !(doneToday && td >= e.start);
     if (amtE !== e) closeAmt();
@@ -444,9 +439,9 @@
 
   /* ---- row buttons (Done today, Delete) and selecting several trainings, profile page ---- */
   var NX = {
-    en: { rev: "★ Leave a review", revd: "✓ Reviewed · Edit", del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later.", gone: "This training is no longer available. You can delete it; your points stay." },
-    es: { rev: "★ Deja una opinión", revd: "✓ Opinión guardada · Editar", del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior.", gone: "Este entrenamiento ya no está disponible. Puedes borrarlo; tus puntos se quedan." },
-    pl: { rev: "★ Dodaj opinię", revd: "✓ Opinia dodana · Edytuj", del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później.", gone: "Ten trening nie jest już dostępny. Możesz go usunąć; punkty zostają." }
+    en: { rev: "Panda review", revd: "✓ Reviewed · Edit", del: "Delete", pick: "Select", n: "{n} selected", all: "Select all", cancel: "Cancel", delq: "Delete {n} trainings and their progress? Your points stay.", did: "Marked as done today: {n}.", none: "Nothing to mark: already done today, finished or starting later.", gone: "This training is no longer available. You can delete it; your points stay." },
+    es: { rev: "Opinión panda", revd: "✓ Opinión guardada · Editar", del: "Borrar", pick: "Seleccionar", n: "{n} seleccionados", all: "Seleccionar todos", cancel: "Cancelar", delq: "¿Borrar {n} entrenamientos y su progreso? Tus puntos se quedan.", did: "Marcados como hechos hoy: {n}.", none: "Nada que marcar: ya hechos hoy, terminados o con inicio posterior.", gone: "Este entrenamiento ya no está disponible. Puedes borrarlo; tus puntos se quedan." },
+    pl: { rev: "Opinia pandy", revd: "✓ Opinia dodana · Edytuj", del: "Usuń", pick: "Zaznacz", n: "Zaznaczono: {n}", all: "Zaznacz wszystkie", cancel: "Anuluj", delq: "Usunąć treningi ({n}) i ich postęp? Twoje punkty zostają.", did: "Oznaczone jako zrobione dziś: {n}.", none: "Nic do oznaczenia: już zrobione dziś, zakończone lub zaczynają się później.", gone: "Ten trening nie jest już dostępny. Możesz go usunąć; punkty zostają." }
   };
   function X(k) { var l = lg(); return (NX[l] && NX[l][k]) || NX.en[k]; }
   var sel = {}, vis = [];   /* sel: ticked trainings by database id; vis: the rows shown now */
@@ -466,8 +461,14 @@
   }
   function openReview(e) { var t = e && byId(e.id); if (t && window.RT_REVIEW) { haptic("tap"); window.RT_REVIEW(t); } }
   function revBtn(e, cls) {
-    var v = rev[e.dbid], b = el("button", cls + (v.done ? " revd" : " yrev"), X(v.done ? "revd" : "rev")); b.type = "button"; return b;
+    var v = rev[e.dbid], b = el("button", cls + (v.done ? " revd" : " yrev"), X(v.done ? "revd" : "rev")); b.type = "button";
+    if (!v.done) { var im = el("img"); im.src = "img/panda-head.png"; im.alt = ""; im.style.cssText = "height:18px;width:auto;vertical-align:-3px;margin-right:6px"; b.insertBefore(im, b.firstChild); }
+    return b;
   }
+  document.addEventListener("rt-unreviewed", function (ev) {
+    Object.keys(rev).forEach(function (k) { if (rev[k].t === ev.detail) rev[k].done = false; });
+    if ($("rm-list")) { redraw(); state.list.forEach(function (e) { if (e.id === ev.detail && e.done.indexOf(today()) > -1) offerReview(e); }); }
+  });
   document.addEventListener("rt-reviewed", function (ev) {
     Object.keys(rev).forEach(function (k) { if (rev[k].t === ev.detail) rev[k].done = true; });
     if ($("rm-list")) redraw();
@@ -609,8 +610,8 @@
     }, function () { state.err = true; });
   }
   document.addEventListener("rt-auth", function () {
-    if (window.RT_USER) Promise.all([loadMine(), trReady]).then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); } });
-    else { state.list = []; state.pl = {}; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
+    if (window.RT_USER) Promise.all([loadMine(), trReady]).then(function () { badge(); if ($("rm-list")) { renderMy(); openPending(); state.list.forEach(function (e) { if (e.done.indexOf(today()) > -1) offerReview(e); }); } });
+    else { rev = {}; state.list = []; state.pl = {}; state.name = ""; state.contact = ""; state.loaded = false; state.err = false; badge(); if ($("rm-list")) renderMy(); }
   });
 
   /* ---- events ---- */
