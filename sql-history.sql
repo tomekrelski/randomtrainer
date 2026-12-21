@@ -38,7 +38,7 @@
 
 
 -- =====================================================================
--- STEP 17  (20 Dec 2026)  STATUS: NOT RUN  (write the date here when done)
+-- STEP 17  (20 Dec 2026)  STATUS: RUN  (20 Dec 2026)
 -- Admin sees who did a training today together with the person's id,
 -- so admin.js can show phone, city and "about me" in the Today block.
 -- Admin only. The old view today_activity stays untouched.

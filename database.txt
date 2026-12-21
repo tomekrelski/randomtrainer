@@ -1,8 +1,9 @@
 Random Trainer: database notes (Supabase, public schema)
 Made 15 Dec 2026, profiles updated 16 Dec 2026, points_log added 16 Dec 2026, admin users functions added 17 Dec 2026,
-marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026, reviews added 20 Dec 2026 (1 to 5 pandas). Refresh it when the database changes:
+marketing added 18 Dec 2026, progress amounts added 19 Dec 2026, reports added 19 Dec 2026, reviews added 20 Dec 2026 (1 to 5 pandas), admin_today() added 20 Dec 2026. Refresh it when the database changes:
   Supabase > SQL Editor > run:
   select table_name, column_name, data_type from information_schema.columns where table_schema = 'public' order by table_name, ordinal_position;
+All SQL steps are collected in sql-history.sql (one file, newest at the bottom).
 This list does not show which names are tables and which are views, and it does not show the
 security rules (RLS) or the functions. "Used by" is taken from the site code.
 
@@ -69,7 +70,8 @@ training_counts   id, shown, accepted, skipped
 training_stats    id, title, category, difficulty, shown, accepted, skipped
                   Not used by the current site files.
 today_activity    day, display_name, contact, training, created_at
-                  Trainings accepted today. Used by: admin.js ("Today" block)
+                  Trainings done today (check_ins of today, Madrid time). Old view; admin.js uses it only as a fallback
+                  when admin_today() is missing.
 
 MARKETING (step12-marketing.sql, 18 Dec 2026)
 site_visits       id, created_at, src, ref
@@ -86,7 +88,8 @@ admin_accounts()                    admin.js: list of accounts for "new accounts
 admin_mark_account_seen(...)        admin.js: marks an account as seen
 my_sessions()                       sessions.js: the logged-in person's live sessions
 save_session_feedback(p_id, p_text) sessions.js: saves the person's feedback on a session
-admin_users()                       admin-users.js: list of users for the Users tab
+admin_today()                       admin.js: who did a training today, with user_id (admin only; step 17 in sql-history.sql)
+admin_users()                       admin.js (phone, city, about for Clients and Today) and admin-users.js: list of users for the Users tab
 admin_user_detail(p_id)             admin-users.js: details of one user ("Details" window)
 admin_user_days()                   admin-users.js: days done per user (for the streak)
 admin_reports()                     admin-reports.js: reports with the person's email, name, contact and phone (admin only)
