@@ -35,7 +35,7 @@
     for (i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) (function (s, n) {
       var a = of(s), free = a.some(function (r) { return r.state === "free"; });
       var full = !free && a.some(function (r) { return r.state === "booked"; });
-      var b = el("button", n, "calday" + (free ? " free" : full ? " full" : "") + (s === day ? " on" : ""), function () { day = s; draw(); });
+      var b = el("button", n, "calday" + (free ? " calfree" : full ? " calfull" : "") + (s === day ? " on" : ""), function () { day = s; draw(); });
       b.setAttribute("aria-label", nice(s)); g.append(b);
     })(y + "-" + p(m + 1) + "-" + p(i), i);
     var lens = el("div", null, "calrow");
@@ -55,7 +55,7 @@
       });
       else if (ok.length) h.append(el("button", T[4] + " (" + ok[0].join(":00, ") + ":00)", "calslot", function () { form(ok[0]); }));
     }
-    d.append(head, lens, g, h, el("button", T[14], "callink", questions));
+    d.append(head, g, lens, h, el("button", T[14], "callink", questions));
   }
   function form(hours) {
     var box = d.querySelector(".calhours"), when = nice(day) + ", " + hours[0] + ":00–" + (hours[hours.length - 1] + 1) + ":00";

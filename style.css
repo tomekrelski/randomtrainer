@@ -565,7 +565,7 @@
   @media (prefers-reduced-motion: reduce) { .burger span, .menu, .menu.open { transition: none; } }
 
 /* booking calendar */
-dialog.cal { width: min(380px, 94vw); max-height: 92vh; overflow: auto; border: 2px solid var(--ink); border-radius: 18px; padding: 18px; background: var(--bg); color: var(--ink); text-align: center; }
+dialog.cal { box-sizing: border-box; width: min(380px, 94vw); max-height: 92vh; overflow-x: hidden; overflow-y: auto; border: 2px solid var(--ink); border-radius: 18px; padding: 18px; background: var(--bg); color: var(--ink); text-align: center; }
 dialog.cal h2 { margin: 0; font-size: 1.3rem; }
 .calsub { color: var(--muted); margin: 0 0 10px; font-size: .85rem; }
 .calx { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 1.6rem; color: var(--ink); cursor: pointer; }
@@ -575,8 +575,8 @@ dialog.cal .calrow { justify-content: center; }
 .calg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .calday, .calb, .calslot { font: inherit; border: 1px solid transparent; background: none; color: var(--ink); cursor: pointer; }
 .calday { aspect-ratio: 1; border-radius: 50%; padding: 0; color: #999; }
-.calday.free { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-.calday.full { text-decoration: line-through; }
+.calday.calfree { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.calday.calfull { text-decoration: line-through; }
 .calb { border-color: var(--ink); border-radius: 99px; padding: 6px 14px; }
 .calslot { display: block; box-sizing: border-box; width: 100%; border-color: var(--ink); border-radius: 12px; padding: 11px; margin-top: 8px; text-decoration: none; }
 .calslot:disabled { border-style: dashed; color: var(--muted); cursor: default; }
@@ -586,3 +586,7 @@ dialog.cal .calrow { justify-content: center; }
 .calhours input { display: block; box-sizing: border-box; width: 100%; font: inherit; padding: 8px; border: 1px solid var(--ink); border-radius: 8px; }
 .calerr { min-height: 1.2em; margin: 6px 0 0; }
 .callink { border: 0; background: none; font: inherit; text-decoration: underline; margin-top: 14px; cursor: pointer; color: var(--ink); }
+.calday.calbooked { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+.calday.calsel { outline: 3px solid var(--ink); outline-offset: 2px; }
+#c-view { max-width: 380px; text-align: center; }
+#c-view .calrow { justify-content: space-between; text-align: left; }
