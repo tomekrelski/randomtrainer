@@ -170,7 +170,6 @@
     if (i === 1 && !checked("priv").length) m = T("e_one");
     if (i === 2) {
       if (!fdate.value) m = T("e_day");
-      else if (!checked("part").length && !document.getElementById("ftime").value) m = T("e_time");
       else if (!checked("dur").length || (checked("dur")[0] === "o_custom" && !(+fhours.value >= 1 && +fhours.value <= 12))) m = T("e_dur");
     }
     if (i === 4 && !document.getElementById("fname").value.trim()) m = T("e_name");
@@ -194,7 +193,7 @@
     var h = steps[i].querySelector("h3"); if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
   }
   var fhours = document.getElementById("fhours");
-  function durText(fn) { var v = checked("dur")[0]; return v === "o_custom" ? fhours.value + " " + fn("w_hours") : fn(v); }
+  function durText(fn) { var v = checked("dur")[0]; return !v ? "" : v === "o_custom" ? fhours.value + " " + fn("w_hours") : fn(v); }
   function syncHours() { document.getElementById("fhoursw").hidden = checked("dur")[0] !== "o_custom"; }
   dlg.addEventListener("change", syncHours);
   function ownLike() { return document.getElementById("flike").value.trim(); }
@@ -243,9 +242,10 @@
       T("m_like") + ": " + likes(T),
       T("m_train") + ": " + T(checked("priv")[0]),
       T("m_avail") + ": " + when,
-      T("m_dur") + ": " + durText(T),
+      durText(T) ? T("m_dur") + ": " + durText(T) : null,
       T("m_budget") + ": €" + pmin.value + " – €" + pmax.value
     ];
+    lines = lines.filter(function (l) { return l !== null; });
     var contact = document.getElementById("fcontact").value.trim();
     if (contact) lines.splice(3, 0, T("m_contact") + ": " + contact);
     if (extra) lines.push(T("m_extra") + ": " + extra);
@@ -278,9 +278,9 @@
   function useBooking() {
     booked = window.RT_BOOKED || null; window.RT_BOOKED = null;
     if (!booked) return;
-    var n = booked.hours.length, dur = dlg.querySelector('input[value="' + (booked.allDay ? "o_allday" : n === 1 ? "o_1h" : n === 2 ? "o_2h" : n === 3 ? "o_3h" : "o_custom") + '"]');
-    fdate.value = booked.day; document.getElementById("ftime").value = ("0" + booked.hours[0]).slice(-2) + ":00"; dur.checked = true; fhours.value = n; syncHours();
-    Array.prototype.forEach.call(dlg.querySelectorAll('input[name="part"]'), function (x) { x.checked = false; });
+    var n = booked.hours.length;
+    dlg.querySelector('input[value="' + (booked.allDay ? "o_allday" : n < 4 ? "o_" + n + "h" : "o_custom") + '"]').checked = true; fhours.value = n; syncHours();
+    fdate.value = booked.day; document.getElementById("ftime").value = ("0" + booked.hours[0]).slice(-2) + ":00";
     fN.value = booked.name; fC.value = booked.contact;
   }
   if (location.hash === "#book") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} btn.click(); }   /* from the profile: open the booking questions */

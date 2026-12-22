@@ -595,3 +595,4 @@ dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
 .caltimes .calslot { margin: 0; }
 .caltimes small { display: block; font-size: .7rem; }
 .calhours > div:last-child b { display: block; margin-top: 16px; }
+#fhoursw[hidden] { display: none; }
