@@ -178,15 +178,16 @@
     err.textContent = m;
     return !m;
   }
+  var booked = null;   /* set when the person already chose a time in the calendar: skip step 4 */
   function labels() {
-    document.getElementById("qc").textContent = cur < TOTAL ? T("cnt").replace("{n}", cur + 1).replace("{t}", TOTAL) : T("done");
+    document.getElementById("qc").textContent = cur < TOTAL ? T("cnt").replace("{n}", booked && cur > 3 ? cur : cur + 1).replace("{t}", booked ? TOTAL - 1 : TOTAL) : T("done");
     next.textContent = cur === TOTAL - 1 ? T("finish") : T("next");
     err.textContent = "";
   }
   function show(i) {
     cur = i;
     for (var k = 0; k < steps.length; k++) steps[k].classList.toggle("on", k === i);
-    document.getElementById("qbar").style.width = (Math.min(i + 1, TOTAL) / TOTAL * 100) + "%";
+    document.getElementById("qbar").style.width = (Math.min(booked && i > 3 ? i : i + 1, booked ? TOTAL - 1 : TOTAL) / (booked ? TOTAL - 1 : TOTAL) * 100) + "%";
     back.hidden = i === 0 || i > TOTAL;
     next.hidden = i >= TOTAL;
     document.getElementById("qfin").hidden = i <= TOTAL;
@@ -269,12 +270,20 @@
   }
   document.addEventListener("rt-auth", prefill);   /* login state became known (also for the #book link from the profile) */
   window.__qrefresh = labels;
-  btn.addEventListener("click", function (e) { e.preventDefault(); if (e.isTrusted && window.RT_TRACK) window.RT_TRACK("book_click"); haptic("tap"); prefill(); show(0); dlg.showModal(); });
+  btn.addEventListener("click", function (e) { e.preventDefault(); if (e.isTrusted && window.RT_TRACK) window.RT_TRACK("book_click"); haptic("tap"); prefill(); useBooking(); show(0); dlg.showModal(); });
+  function useBooking() {
+    booked = window.RT_BOOKED || null; window.RT_BOOKED = null;
+    if (!booked) return;
+    var n = booked.hours.length, dur = dlg.querySelector('input[value="' + (n === 1 ? "o_1h" : n === 2 ? "o_2h" : "o_nolimit") + '"]');
+    fdate.value = booked.day; document.getElementById("ftime").value = ("0" + booked.hours[0]).slice(-2) + ":00"; dur.checked = true;
+    Array.prototype.forEach.call(dlg.querySelectorAll('input[name="part"]'), function (x) { x.checked = false; });
+    fN.value = booked.name; fC.value = booked.contact;
+  }
   if (location.hash === "#book") { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} btn.click(); }   /* from the profile: open the booking questions */
   document.getElementById("qclose").addEventListener("click", function () { dlg.close(); });
   dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
-  next.addEventListener("click", function () { if (validate(cur)) { haptic(cur === TOTAL - 1 ? "success" : "tap"); show(cur + 1); } else haptic("error"); });
-  back.addEventListener("click", function () { haptic("tick"); show(cur - 1); });
+  next.addEventListener("click", function () { if (validate(cur)) { haptic(cur === TOTAL - 1 ? "success" : "tap"); show(booked && cur === 2 ? 4 : cur + 1); } else haptic("error"); });
+  back.addEventListener("click", function () { haptic("tick"); show(booked && cur === 4 ? 2 : cur - 1); });
   var sent = false, timer = null, coarse = window.matchMedia("(pointer: coarse)").matches;
   function go(kind) {
     if (sent) return;

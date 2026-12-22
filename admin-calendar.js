@@ -9,16 +9,17 @@
   box.innerHTML = "<h2>My calendar</h2><div id='c-view'></div><h2>Bookings</h2><div id='c-bk'></div><h2>Add free times (when I can give lessons)</h2><p>Tarifa time, whole hours. 10 to 13 means 10:00, 11:00, 12:00.</p><div class='calrow'>" +
     field("From date", "date") + field("To date", "date") + field("From hour", "number") + field("To hour", "number") + "</div><div class='calrow'>" +
     ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (n, i) { return "<label>" + n + "<input type='checkbox' class='c-wd' value='" + i + "' checked></label>"; }).join("") +
-    "</div><div class='calrow'><button type='button' class='qn sm' id='c-add'>Add free times</button><button type='button' class='qn alt sm' id='c-block'>Block</button><button type='button' class='qn alt sm' id='c-del'>Remove free times</button></div><p id='c-msg' role='status'></p><p>Block uses the dates and hours (every day; hours 0 to 24 = whole day). Weekdays are only for adding and removing.</p><h2>Blocks</h2><div id='c-bl'></div>";
+    "</div><div class='calrow'><button type='button' class='qn sm' id='c-add'>Add free times</button><button type='button' class='qn sm' id='c-addall'>Add all day (9–21)</button><button type='button' class='qn alt sm' id='c-block'>Block</button><button type='button' class='qn alt sm' id='c-blockall'>Block all day</button><button type='button' class='qn alt sm' id='c-del'>Remove free times</button></div><p id='c-msg' role='status' style='position:fixed;left:16px;right:16px;bottom:16px;z-index:50;margin:0;padding:14px;border-radius:14px;background:#000;color:#fff;border:2px solid #fff;text-align:center;display:none'></p><p>Block uses the dates and hours (every day; hours 0 to 24 = whole day). Weekdays are only for adding and removing.</p><h2>Blocks</h2><div id='c-bl'></div>";
   function $(id) { return document.getElementById(id); }
   $("c-fromhour").value = 10; $("c-tohour").value = 13;
-  function say(t) { $("c-msg").textContent = t; }
+  var timer;
+  function say(t) { var m = $("c-msg"); m.textContent = t; m.style.display = "block"; clearTimeout(timer); timer = setTimeout(function () { m.style.display = "none"; }, 5000); }
   function row(to, text, buttons) {
     var r = document.createElement("div"); r.className = "calrow"; r.append(text);
     buttons.forEach(function (b) { var x = document.createElement("button"); x.type = "button"; x.className = "qn alt sm"; x.textContent = b[0]; x.onclick = b[1]; r.append(x); });
     $(to).append(r);
   }
-  function done(r) { say(r.error ? "Error: " + r.error.message : "Saved."); load(); }
+  function done(r, text) { say(r.error ? "Error: " + r.error.message : typeof text === "string" ? text : "✓ Done."); load(); }
   var month = null, day = null, data = [[], [], []];
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (tag === "button") { e.type = "button"; e.onclick = fn; } return e; }
   function span(k) { return k.hours[0] + ":00–" + (k.hours[k.hours.length - 1] + 1) + ":00"; }
@@ -52,13 +53,30 @@
     for (var h = h1; h < h2; h++) hours.push(h);
     return { a: a, b: b, h1: h1, h2: h2, days: days, hours: hours };
   }
-  $("c-add").onclick = function () {
-    var f = form(); if (!f) return;
+  function add(f) {
+    if (!f) return;
     var list = []; f.days.forEach(function (d) { f.hours.forEach(function (h) { list.push({ day: d, hour: h }); }); });
-    sb.from("cal_slots").upsert(list, { onConflict: "day,hour", ignoreDuplicates: true }).then(done);
-  };
+    if (!list.length) { say("No days match. Check the weekdays."); return; }
+    sb.from("cal_slots").upsert(list, { onConflict: "day,hour", ignoreDuplicates: true }).select().then(function (r) {
+      var n = (r.data || []).length;
+      done(r, n ? "✓ Added " + n + " free hours (" + f.a + " to " + f.b + ")." : "Nothing new: these hours were already added.");
+    });
+  }
+  function block(f) {
+    if (!f) return;
+    if (data[1].some(function (k) { return k.from_date <= f.a && k.to_date >= f.b && k.from_hour <= f.h1 && k.to_hour >= f.h2; })) { say("Already blocked. Nothing changed."); return; }
+    var btns = [$("c-block"), $("c-blockall")]; btns.forEach(function (x) { x.disabled = true; });
+    sb.from("cal_blocks").insert({ from_date: f.a, to_date: f.b, from_hour: f.h1, to_hour: f.h2 }).then(function (r) {
+      btns.forEach(function (x) { x.disabled = false; });
+      done(r, "✓ Blocked " + f.a + " to " + f.b + ", " + f.h1 + ":00–" + f.h2 + ":00.");
+    });
+  }
+  function hoursSet(a, b) { $("c-fromhour").value = a; $("c-tohour").value = b; return form(); }
+  $("c-add").onclick = function () { add(form()); };
+  $("c-addall").onclick = function () { add(hoursSet(9, 21)); };
+  $("c-block").onclick = function () { block(form()); };
+  $("c-blockall").onclick = function () { block(hoursSet(0, 24)); };
   $("c-del").onclick = function () { var f = form(); if (f) sb.from("cal_slots").delete().in("day", f.days).in("hour", f.hours).is("booking_id", null).then(done); };
-  $("c-block").onclick = function () { var f = form(); if (f) sb.from("cal_blocks").insert({ from_date: f.a, to_date: f.b, from_hour: f.h1, to_hour: f.h2 }).then(done); };
   function load() {
     var today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
     Promise.all([

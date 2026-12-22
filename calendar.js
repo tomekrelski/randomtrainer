@@ -12,7 +12,7 @@
   function rpc(f, b) { return fetch(U + f, { method: "POST", headers: { apikey: K, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(function (r) { if (!r.ok) throw 0; return r.status === 204 ? null : r.json(); }); }
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; if (tag === "button") e.type = "button"; if (fn) e.onclick = fn; return e; }
   function nice(s) { return new Date(s + "T12:00").toLocaleDateString(L, { weekday: "long", day: "numeric", month: "long" }); }
-  function questions() { d.close(); skip = true; document.querySelector("a.cta").click(); skip = false; }
+  function questions(info) { window.RT_BOOKED = info && info.hours ? info : null; d.close(); skip = true; document.querySelector("a.cta").click(); skip = false; }
   function of(s) { return rows.filter(function (r) { return r.day === s; }); }
   function starts(s) {
     var a = of(s), free = a.filter(function (r) { return r.state === "free"; }).map(function (r) { return r.hour; });
@@ -69,7 +69,7 @@
       rpc("cal_book", { p_day: day, p_hours: hours, p_name: n.value.trim(), p_contact: c.value.trim(), p_user: u ? u.id : null }).then(function () {
         var a = el("a", T[12], "calslot on");
         a.href = "https://wa.me/34610017397?text=" + encodeURIComponent(T[18] + " " + when + " (" + n.value.trim() + ")"); a.target = "_blank"; a.rel = "noopener";
-        box.textContent = ""; box.append(el("b", T[11] + " " + when), a, el("button", T[13], "callink", questions));
+        box.textContent = ""; box.append(el("b", T[11] + " " + when), a, el("button", T[13], "callink", function () { questions({ day: day, hours: hours, name: n.value.trim(), contact: c.value.trim() }); }));
       }).catch(function () { err.textContent = T[16]; go.disabled = false; });
     });
     box.append(err, go, el("button", "‹", "calb", draw));
