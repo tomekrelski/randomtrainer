@@ -102,3 +102,9 @@ save_review(p_training, p_rating, p_comment)  reviews.js: writes or changes my o
 delete_review(p_training)           reviews.js: deletes my own review
 training_reviews_list(p_training)   reviews.js: reviews of one training for everybody, also guests (first name, belt, date)
 admin_reviews()                     admin-reviews.js: all reviews with the person's email and name (admin only)
+
+CALENDAR (Step 18 in sql-history.sql, 21 Dec 2026)
+cal_slots         day, hour, booking_id (empty = free). Admin only.
+cal_blocks        from_date, to_date, from_hour, to_hour. Admin only.
+cal_bookings      id, created_at, day, hours, name, contact, user_id, seen. Admin only; deleting one frees its hours.
+cal_month(), cal_book()   used by calendar.js, also for guests (no names are returned).

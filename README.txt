@@ -29,6 +29,8 @@ CODE
                        email / WhatsApp the person)
   admin-marketing.js   admin panel: the Marketing tab (tracked links, QR codes, visits, clicks, graph;
                        uses the QR library qrcode-generator from jsDelivr)
+  calendar.js          Book now: the calendar window (loaded by index.html, before app.js; needs Step 18)
+  admin-calendar.js    admin panel: the Calendar tab (free times, blocks, bookings)
   reports.js           "Report a problem" link under the rolled card + its window (logged-in people only;
                        texts and styles are inside the file; loaded by index.html)
   reviews.js           "Reviews" box (1 to 5 panda heads + optional comment) on the rolled card and in the profile

@@ -68,3 +68,53 @@ grant execute on function public.admin_today() to authenticated;
 -- =====================================================================
 -- NEXT STEP GOES HERE (copy this header, change the number and date)
 -- =====================================================================
+
+-- =====================================================================
+-- STEP 18  (21 Dec 2026)  STATUS: NOT RUN
+-- Calendar: free times, blocks, instant bookings.
+-- =====================================================================
+create table if not exists public.cal_bookings (id uuid primary key default gen_random_uuid(), created_at timestamptz default now(),
+  day date not null, hours int[] not null, name text not null, contact text not null, user_id uuid, seen boolean not null default false);
+create table if not exists public.cal_slots (day date, hour int check (hour between 0 and 23),
+  booking_id uuid references public.cal_bookings on delete set null, primary key (day, hour));
+create table if not exists public.cal_blocks (id uuid primary key default gen_random_uuid(), from_date date not null, to_date date not null,
+  from_hour int not null, to_hour int not null);
+alter table public.cal_bookings enable row level security;
+alter table public.cal_slots enable row level security;
+alter table public.cal_blocks enable row level security;
+drop policy if exists "admin only" on public.cal_bookings;
+create policy "admin only" on public.cal_bookings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin only" on public.cal_slots;
+create policy "admin only" on public.cal_slots for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin only" on public.cal_blocks;
+create policy "admin only" on public.cal_blocks for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.cal_bookings, public.cal_slots, public.cal_blocks to authenticated;
+
+create or replace function public.cal_month(p_from date, p_to date)
+returns table(day date, hour int, state text) language sql security definer set search_path to 'public' as $$
+  select s.day, s.hour, case when s.booking_id is not null then 'booked'
+    when exists (select 1 from cal_blocks b where s.day between b.from_date and b.to_date and s.hour >= b.from_hour and s.hour < b.to_hour) then 'blocked'
+    else 'free' end
+  from cal_slots s
+  where s.day between p_from and p_to and s.day + make_time(s.hour, 0, 0) > (now() at time zone 'Europe/Madrid')
+  order by 1, 2;
+$$;
+
+create or replace function public.cal_book(p_day date, p_hours int[], p_name text, p_contact text, p_user uuid)
+returns void language plpgsql security definer set search_path to 'public' as $$
+declare v uuid; n int;
+begin
+  if coalesce(length(trim(p_name)), 0) not between 1 and 80 or coalesce(length(trim(p_contact)), 0) not between 3 and 120
+     or coalesce(cardinality(p_hours), 0) not between 1 and 24 then raise exception 'bad input'; end if;
+  insert into cal_bookings(day, hours, name, contact, user_id) values (p_day, p_hours, trim(p_name), trim(p_contact), auth.uid()) returning id into v;
+  update cal_slots s set booking_id = v
+  where s.day = p_day and s.hour = any(p_hours) and s.booking_id is null
+    and exists (select 1 from cal_month(p_day, p_day) m where m.hour = s.hour and m.state = 'free');
+  get diagnostics n = row_count;
+  if n <> cardinality(p_hours) then raise exception 'taken'; end if;
+end $$;
+grant execute on function public.cal_month(date, date), public.cal_book(date, int[], text, text, uuid) to anon, authenticated;
+
+-- check: should show one row: 3 tables, 2 functions
+select (select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('cal_bookings','cal_slots','cal_blocks')) as tables,
+       (select count(*) from pg_proc where proname in ('cal_month','cal_book')) as functions;
