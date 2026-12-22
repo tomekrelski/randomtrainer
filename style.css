@@ -590,3 +590,7 @@ dialog.cal .calrow { justify-content: center; }
 .calday.calsel { outline: 3px solid var(--ink); outline-offset: 2px; }
 #c-view { max-width: 380px; text-align: center; }
 #c-view .calrow { justify-content: space-between; text-align: left; }
+.caltimes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.caltimes .calslot { margin: 0; }
+.caltimes small { display: block; font-size: .7rem; }
+.calhours > div:last-child b { display: block; margin-top: 16px; }
