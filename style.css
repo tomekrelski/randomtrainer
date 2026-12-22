@@ -582,6 +582,7 @@ dialog.cal .calrow { justify-content: center; }
 .calslot:disabled { border-style: dashed; color: var(--muted); cursor: default; }
 .calday.on, .calb.on, .calslot.on { background: var(--ink); color: var(--bg); }
 .calhours { margin-top: 12px; }
+dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
 .calhours label { display: block; text-align: left; margin-top: 8px; }
 .calhours input { display: block; box-sizing: border-box; width: 100%; font: inherit; padding: 8px; border: 1px solid var(--ink); border-radius: 8px; }
 .calerr { min-height: 1.2em; margin: 6px 0 0; }

@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://randomtrainer.com/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=Abril+Fatface&family=Permanent+Marker&family=Space+Mono:wght@700&family=Playfair+Display:ital,wght@1,700&family=Pacifico&family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script>document.documentElement.className += " js";</script>
 </head>
 <body>
@@ -172,8 +172,11 @@
       <div class="chips" data-name="dur">
         <label><input type="radio" name="dur" value="o_1h"><span data-i18n="o_1h">1 hour</span></label>
         <label><input type="radio" name="dur" value="o_2h"><span data-i18n="o_2h">2 hours</span></label>
-        <label><input type="radio" name="dur" value="o_nolimit"><span data-i18n="o_nolimit">No limit</span></label>
+        <label><input type="radio" name="dur" value="o_3h"><span data-i18n="o_3h">3 hours</span></label>
+        <label><input type="radio" name="dur" value="o_custom"><span data-i18n="o_custom">Custom</span></label>
+        <label><input type="radio" name="dur" value="o_allday"><span data-i18n="o_allday">All day</span></label>
       </div>
+      <label class="fld" id="fhoursw" hidden><span data-i18n="lbl_hours">How many hours?</span><input type="number" id="fhours" min="1" max="12" value="4"></label>
     </div>
 
     <div class="step">
@@ -320,8 +323,8 @@
 </dialog>
 
 <script src="trainings-data.js?v=1"></script>
-<script src="calendar.js?v=4"></script>
-<script src="app.js?v=19"></script>
+<script src="calendar.js?v=5"></script>
+<script src="app.js?v=20"></script>
 <script src="marketing.js?v=1"></script>
 <script src="random-training.js?v=26"></script>
 <script src="reports.js?v=4"></script>

@@ -2,11 +2,11 @@
 (function () {
   var U = "https://aomgjisxqfnhmuhvgcrf.supabase.co/rest/v1/rpc/", K = "sb_publishable_IZa8yZl1T15_Qg1GQ3show_e1H21x-u";
   var TX = {
-    en: ["Book a training", "Tarifa time", "1 hour", "2 hours", "All day", "Booked", "Not available", "Choose a day with a dot.", "Name", "WhatsApp or e-mail", "Book this time", "Booked!", "Message me on WhatsApp", "Tell me more about you", "No time fits? Answer a few questions", "Enter your name and contact.", "That did not work. The time may be taken. Try again.", "No free time of this length on this day.", "Hi! I booked", "Not enough free time from here. Choose another start."],
-    es: ["Reserva un entrenamiento", "Hora de Tarifa", "1 hora", "2 horas", "Todo el día", "Reservado", "No disponible", "Elige un día con punto.", "Nombre", "WhatsApp o email", "Reservar esta hora", "¡Reservado!", "Escríbeme por WhatsApp", "Cuéntame más sobre ti", "¿Ninguna hora te va bien? Responde unas preguntas", "Escribe tu nombre y contacto.", "No ha funcionado. Puede que la hora ya esté ocupada. Inténtalo otra vez.", "No hay hueco de esta duración ese día.", "¡Hola! He reservado", "No hay tiempo libre suficiente desde esta hora. Elige otra."],
-    pl: ["Zarezerwuj trening", "Czas w Tarifie", "1 godzina", "2 godziny", "Cały dzień", "Zajęte", "Niedostępne", "Wybierz dzień z kropką.", "Imię", "WhatsApp lub e-mail", "Rezerwuję ten termin", "Zarezerwowane!", "Napisz do mnie na WhatsApp", "Opowiedz mi więcej o sobie", "Żaden termin nie pasuje? Odpowiedz na kilka pytań", "Wpisz imię i kontakt.", "Nie udało się. Termin może być już zajęty. Spróbuj ponownie.", "Brak wolnego czasu tej długości w tym dniu.", "Cześć! Rezerwacja:", "Za mało wolnego czasu od tej godziny. Wybierz inną."]
+    en: ["Book a training", "Tarifa time", "1 hour", "2 hours", "All day", "Booked", "Not available", "Choose a day with a dot.", "Name", "WhatsApp or e-mail", "Book this time", "Booked!", "Message me on WhatsApp", "Tell me more about you", "No time fits? Answer a few questions", "Enter your name and contact.", "That did not work. The time may be taken. Try again.", "No free time of this length on this day.", "Hi! I booked", "Not enough free time from here. Choose another start.", "3 hours", "Custom", "hours"],
+    es: ["Reserva un entrenamiento", "Hora de Tarifa", "1 hora", "2 horas", "Todo el día", "Reservado", "No disponible", "Elige un día con punto.", "Nombre", "WhatsApp o email", "Reservar esta hora", "¡Reservado!", "Escríbeme por WhatsApp", "Cuéntame más sobre ti", "¿Ninguna hora te va bien? Responde unas preguntas", "Escribe tu nombre y contacto.", "No ha funcionado. Puede que la hora ya esté ocupada. Inténtalo otra vez.", "No hay hueco de esta duración ese día.", "¡Hola! He reservado", "No hay tiempo libre suficiente desde esta hora. Elige otra.", "3 horas", "Otra", "horas"],
+    pl: ["Zarezerwuj trening", "Czas w Tarifie", "1 godzina", "2 godziny", "Cały dzień", "Zajęte", "Niedostępne", "Wybierz dzień z kropką.", "Imię", "WhatsApp lub e-mail", "Rezerwuję ten termin", "Zarezerwowane!", "Napisz do mnie na WhatsApp", "Opowiedz mi więcej o sobie", "Żaden termin nie pasuje? Odpowiedz na kilka pytań", "Wpisz imię i kontakt.", "Nie udało się. Termin może być już zajęty. Spróbuj ponownie.", "Brak wolnego czasu tej długości w tym dniu.", "Cześć! Rezerwacja:", "Za mało wolnego czasu od tej godziny. Wybierz inną.", "3 godziny", "Inne", "godz."]
   };
-  var d, L, T, month, rows = [], day = null, len = 1, skip = false, start = null, who = null;   /* start and typed name stay when the length changes */
+  var d, L, T, month, rows = [], day = null, len = 1, custom = false, many = 4, skip = false, start = null, who = null;   /* start and typed name stay when the length changes */
   function p(n) { return (n < 10 ? "0" : "") + n; }
   function iso(x) { return x.getFullYear() + "-" + p(x.getMonth() + 1) + "-" + p(x.getDate()); }
   function rpc(f, b) { return fetch(U + f, { method: "POST", headers: { apikey: K, "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(function (r) { if (!r.ok) throw 0; return r.status === 204 ? null : r.json(); }); }
@@ -40,7 +40,15 @@
       b.setAttribute("aria-label", nice(s)); g.append(b);
     })(y + "-" + p(m + 1) + "-" + p(i), i);
     var lens = el("div", null, "calrow");
-    [[1, T[2]], [2, T[3]], [0, T[4]]].forEach(function (o) { lens.append(el("button", o[1], "calb" + (len === o[0] ? " on" : ""), function () { len = o[0]; draw(); })); });
+    [[1, T[2]], [2, T[3]], [3, T[20]], ["c", T[21]], [0, T[4]]].forEach(function (o) {
+      var on = o[0] === "c" ? custom : !custom && len === o[0];
+      lens.append(el("button", o[1], "calb" + (on ? " on" : ""), function () { custom = o[0] === "c"; len = custom ? many : o[0]; draw(); }));
+    });
+    if (custom) {
+      var step = el("div", null, "calrow"), set = function (v) { many = len = Math.min(12, Math.max(1, v)); draw(); };
+      step.append(el("button", "−", "calb", function () { set(many - 1); }), el("b", many + " " + T[22]), el("button", "+", "calb", function () { set(many + 1); }));
+      lens.append(step);
+    }
     var h = el("div", null, "calhours"), chosen = null;
     if (!day) h.append(el("p", T[7]));
     else {
@@ -79,7 +87,7 @@
     var go = el("button", T[10], "calslot on", function () {
       if (!n.value.trim() || !c.value.trim()) { err.textContent = T[15]; return; }
       go.disabled = true;
-      var date = day, info = { day: date, hours: hours, name: n.value.trim(), contact: c.value.trim() };
+      var date = day, info = { day: date, hours: hours, allDay: len === 0, name: n.value.trim(), contact: c.value.trim() };
       rpc("cal_book", { p_day: date, p_hours: hours, p_name: info.name, p_contact: info.contact, p_user: u ? u.id : null }).then(function () {
         var a = el("a", T[12], "calslot on");
         a.href = "https://wa.me/34610017397?text=" + encodeURIComponent(T[18] + " " + when + " (" + info.name + ")"); a.target = "_blank"; a.rel = "noopener";
