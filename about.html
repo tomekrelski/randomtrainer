@@ -17,7 +17,20 @@
   .ab .photo { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 24px; margin-top: 32px; box-sizing: border-box; }
   .ab .big { font-size: 1.25rem; font-weight: 600; }
   .ab .go { margin-top: 36px; }
-  .topin .home { margin-left: auto; color: var(--ink); font-weight: 600; text-decoration: none; }
+  .ab h1 { margin: 0 0 8px; }
+  .logo { position: relative; display: block; width: min(420px, 100%); margin: 0 auto; animation: sway 1.4s ease-out both; }
+  .logo img { display: block; width: 100%; height: auto; animation: glitch 1.4s steps(1) both; }
+  .logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.85) 50%, transparent 60%) 150% 0 / 300% 100% no-repeat;
+    -webkit-mask: url(img/kung-surf-panda-tarifa.png) center / contain no-repeat; mask: url(img/kung-surf-panda-tarifa.png) center / contain no-repeat; animation: shine 1.2s .9s ease-in-out; }
+  @keyframes sway { 0% { transform: scale(.92) rotate(-4deg); } 40% { transform: scale(1.03) rotate(2deg); } 70% { transform: rotate(-1deg); } 100% { transform: none; } }
+  @keyframes glitch { 0%, 30%, 52%, 100% { transform: none; filter: none; clip-path: none; }
+    10% { transform: translateX(-6px); filter: drop-shadow(8px 0 rgba(0,0,0,.25)); }
+    18% { transform: translateX(5px) skewX(6deg); clip-path: inset(20% 0 35% 0); }
+    24% { transform: translateX(-3px); }
+    44% { transform: translateX(4px); clip-path: inset(55% 0 8% 0); } }
+  @keyframes shine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  @media (prefers-reduced-motion: reduce) { .logo, .logo img, .logo::after { animation: none; } }
+  .l { display: none; } .l.on { display: block; }
 </style>
 </head>
 <body>
@@ -25,12 +38,18 @@
   <div class="topin">
     <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
     <a class="pandanav" href="about.html" aria-label="About me" title="About me"><img src="img/panda-head.png" alt=""></a>
-    <a class="home" href="index.html">Home</a>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <div class="menu" id="menu">
+      <div class="menuin">
+        <button class="acc" id="lgopen" type="button">Log in</button>
+        <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
+      </div>
+    </div>
   </div>
 </header>
 <main class="ab">
-  <img class="head" src="img/panda-head.png" alt="">
-  <h1>Kung Surf Panda</h1>
+  <h1><span class="logo"><img src="img/kung-surf-panda-tarifa.png" width="800" height="767" alt="Kung Surf Panda Tarifa"></span></h1>
+  <div class="l on" data-lang="en">
   <img class="photo" src="img/surf.webp" width="1000" height="562" alt="Kung Surf Panda surfing a turquoise wave">
 
   <h2>Random Trainer</h2>
@@ -46,6 +65,82 @@
   <img class="photo" src="img/kite.webp" width="1000" height="769" alt="A fist bump on the beach after a kite session">
 
   <p class="go"><a class="qn" href="index.html#book">Book a training</a></p>
+  </div>
+  <div class="l" data-lang="es">
+  <img class="photo" src="img/surf.webp" width="1000" height="562" alt="Kung Surf Panda surfing a turquoise wave">
+
+  <h2>Random Trainer</h2>
+  <p class="big">No sabes lo que viene. De eso se trata.</p>
+  <p>Random Trainer te propone un entrenamiento sorpresa para el cuerpo o la mente. Puede ser equilibrio, fuerza, respiración, memoria o algo que nunca has probado. Vienes con curiosidad, lo pruebas y ves lo que te aporta.</p>
+  <p>Entrena en directo conmigo en Tarifa o saca un entrenamiento gratis estés donde estés.</p>
+  <img class="photo" src="img/prana.webp" width="1000" height="750" alt="Meditating on the beach in Tarifa">
+
+  <h2>Sobre mí</h2>
+  <p>Soy instructor de kite, nací en Polonia y vivo en Tarifa desde hace más de 10 años. Hablo inglés, español y polaco.</p>
+  <p>Llevo toda la vida en movimiento: ajedrez, tenis de mesa, taekwondo, aikido, yoga, meditación, gimnasio, slackline, kitesurf, windsurf, surf, bodysurf, snowboard, longboard, surfskate, escalada y bici. Sigo explorando nuevas formas de entrenar, como la maza y el rope flow.</p>
+  <p>También me fascina cómo se desarrolla la mente y cómo aprendemos. Además, tengo un máster en Ingeniería Eléctrica, así que me gusta saber cómo funcionan las cosas.</p>
+  <img class="photo" src="img/kite.webp" width="1000" height="769" alt="A fist bump on the beach after a kite session">
+
+  <p class="go"><a class="qn" href="index.html#book">Reserva un entrenamiento</a></p>
+  </div>
+  <div class="l" data-lang="pl">
+  <img class="photo" src="img/surf.webp" width="1000" height="562" alt="Kung Surf Panda surfing a turquoise wave">
+
+  <h2>Random Trainer</h2>
+  <p class="big">Nie wiesz, co Cię czeka. I o to chodzi.</p>
+  <p>Random Trainer daje Ci trening niespodziankę dla ciała lub umysłu. To może być równowaga, siła, oddech, pamięć albo coś, czego jeszcze nie próbowałeś. Przychodzisz z ciekawością, próbujesz i sprawdzasz, co Ci to daje.</p>
+  <p>Trenuj ze mną na żywo w Tarifie albo wylosuj darmowy trening, gdziekolwiek jesteś.</p>
+  <img class="photo" src="img/prana.webp" width="1000" height="750" alt="Meditating on the beach in Tarifa">
+
+  <h2>O mnie</h2>
+  <p>Jestem instruktorem kitesurfingu z Polski, od ponad 10 lat mieszkam w Tarifie. Mówię po angielsku, hiszpańsku i polsku.</p>
+  <p>Ruszam się całe życie: szachy, tenis stołowy, taekwondo, aikido, joga, medytacja, siłownia, slackline, kitesurfing, windsurfing, surfing, bodysurfing, snowboard, longboard, surfskate, wspinaczka i rower. Wciąż odkrywam nowe sposoby treningu, takie jak mace i rope flow.</p>
+  <p>Fascynuje mnie też to, jak rozwija się umysł i jak się uczymy. Mam tytuł magistra elektrotechniki, więc lubię wiedzieć, jak rzeczy działają.</p>
+  <img class="photo" src="img/kite.webp" width="1000" height="769" alt="A fist bump on the beach after a kite session">
+
+  <p class="go"><a class="qn" href="index.html#book">Zarezerwuj trening</a></p>
+  </div>
 </main>
+
+<dialog id="lg" aria-labelledby="lg-h">
+  <div class="qin">
+    <div class="qtop"><span></span><button class="qx" type="button" id="lg-x" aria-label="Close">×</button></div>
+    <div class="step on">
+      <div id="lg-form">
+        <h3 id="lg-h">Log in</h3>
+        <p class="why" id="lg-why"></p>
+        <label class="chk" id="lg-chk"><input type="checkbox" id="lg-18"><span id="lg-18t"></span></label>
+        <p class="note" id="lg-18n"></p>
+        <div class="qnav"><button class="qn" type="button" id="lg-goog"></button></div>
+        <p class="note" id="lg-gh" hidden></p>
+        <p class="or" id="lg-or"></p>
+        <p class="sub" id="lg-sub"></p>
+        <label class="fld"><span id="lg-ml"></span><input type="email" id="lg-mail" autocomplete="email" inputmode="email"></label>
+        <p class="err" id="lg-err" role="alert"></p>
+        <div class="qnav"><button class="qn alt" type="button" id="lg-send"></button></div>
+        <p class="note" id="lg-sent" aria-live="polite"></p>
+      </div>
+      <div id="lg-in" hidden>
+        <h3 id="lg-h2"></h3>
+        <p class="sub" id="lg-who"></p>
+        <div class="qnav"><button class="qn alt" type="button" id="lg-out"></button><a class="qn" id="lg-prof" href="profile.html"></a></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="trainings-data.js?v=1"></script>
+<script src="app.js?v=24"></script>
+<script src="random-training.js?v=26"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js?v=13"></script>
+<script>
+(function () {
+  function show() { var l = document.documentElement.lang; if (!/^(es|pl)$/.test(l)) l = "en";
+    Array.prototype.forEach.call(document.querySelectorAll(".l"), function (d) { d.classList.toggle("on", d.getAttribute("data-lang") === l); }); }
+  new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  show();
+})();
+</script>
 </body>
 </html>
