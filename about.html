@@ -31,6 +31,7 @@
     <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
     <div class="menu" id="menu">
       <div class="menuin">
+        <a class="acc" href="index.html" id="home">Home</a>
         <button class="acc" id="lgopen" type="button">Log in</button>
         <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
       </div>
@@ -127,7 +128,8 @@
 <script>
 (function () {
   function show() { var l = document.documentElement.lang; if (!/^(es|pl)$/.test(l)) l = "en";
-    Array.prototype.forEach.call(document.querySelectorAll(".l"), function (d) { d.classList.toggle("on", d.getAttribute("data-lang") === l); }); }
+    Array.prototype.forEach.call(document.querySelectorAll(".l"), function (d) { d.classList.toggle("on", d.getAttribute("data-lang") === l); });
+    document.getElementById("home").textContent = { en: "Home", es: "Inicio", pl: "Strona główna" }[l]; }
   new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   show();
 })();
