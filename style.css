@@ -367,7 +367,7 @@
   .topin { max-width: 760px; margin: 0 auto; padding: 8px 16px; min-height: 54px; display: flex; align-items: center; gap: 6px; }
   .brand { font-weight: 600; color: var(--ink); text-decoration: none; }
   .brand:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .acc { background: var(--bg); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 600; padding: 6px 16px; margin-left: 8px; cursor: pointer; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+  .acc { text-decoration: none; background: var(--bg); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 600; padding: 6px 16px; margin-left: 8px; cursor: pointer; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
   .acc:hover { background: var(--ink); color: var(--bg); }
   .acc:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .acc[hidden] { display: none; }
