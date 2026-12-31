@@ -596,3 +596,8 @@ dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
 .caltimes small { display: block; font-size: .7rem; }
 .calhours > div:last-child b { display: block; margin-top: 16px; }
 #fhoursw[hidden] { display: none; }
+
+  /* panda head in the top bar: opens About me */
+  .pandanav { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 44px; margin-left: 6px; border-radius: 12px; }
+  .pandanav img { width: 40px; height: auto; display: block; }
+  .pandanav:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
