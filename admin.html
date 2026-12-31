@@ -86,6 +86,7 @@
       <button class="qn sm" type="button" id="tb-ov">Overview</button>
       <button class="qn alt sm" type="button" id="tb-rq">Requests</button>
       <button class="qn alt sm" type="button" id="tb-rp">Reports</button>
+      <button class="qn alt sm" type="button" id="tb-id">Ideas</button>
       <button class="qn alt sm" type="button" id="tb-rv">Reviews</button>
       <button class="qn alt sm" type="button" id="tb-se">Sessions</button>
       <button class="qn alt sm" type="button" id="tb-cl">Clients</button>
@@ -124,6 +125,11 @@
       <p class="note">A request arrives when someone presses Send (WhatsApp or email) in the booking form. New ones are yellow. “Create session” makes the client (if new) and opens the session form, already filled with the request.</p>
     </div>
 
+    <div id="tab-id" hidden>
+      <p><button class="qn alt sm" type="button" id="id-ref">Refresh</button></p>
+      <p class="err" id="id-err" role="alert"></p>
+      <div id="id-list"></div>
+    </div>
     <div id="tab-rp" hidden>
       <h2 style="font-size:1.3rem;margin:0 0 12px">Reports <span id="rp-count" style="color:var(--muted);font-weight:400"></span></h2>
       <div class="fbar">
@@ -333,12 +339,13 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=8"></script>
 <script src="admin-users.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>
 <script src="admin-reports.js?v=1"></script>
 <script src="admin-reviews.js?v=1"></script>
+<script src="admin-ideas.js?v=1"></script>
 <script src="admin-calendar.js?v=3"></script>
 </body>
 </html>

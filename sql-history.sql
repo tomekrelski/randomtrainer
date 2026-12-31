@@ -118,3 +118,40 @@ grant execute on function public.cal_month(date, date), public.cal_book(date, in
 -- check: should show one row: 3 tables, 2 functions
 select (select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('cal_bookings','cal_slots','cal_blocks')) as tables,
        (select count(*) from pg_proc where proname in ('cal_month','cal_book')) as functions;
+
+
+-- =====================================================================
+-- STEP 20  (31 Dec 2026)  STATUS: NOT RUN
+-- Suggestions and requests from contribute.html.
+-- =====================================================================
+create table if not exists public.suggestions (
+  id uuid primary key default gen_random_uuid(), created_at timestamptz not null default now(),
+  user_id uuid not null default auth.uid(),
+  kind text not null check (kind in ('training','request','website')),
+  message text not null check (length(trim(message)) between 1 and 1000),
+  lang text, status text not null default 'new' check (status in ('new','seen','done')),
+  answer text);
+alter table public.suggestions enable row level security;
+
+create or replace function public.can_suggest() returns boolean language sql security definer set search_path to 'public' as $$
+  select count(*) < 10 from suggestions where user_id = auth.uid() and created_at > now() - interval '1 day';
+$$;
+
+drop policy if exists "send own" on public.suggestions;
+create policy "send own" on public.suggestions for insert to authenticated
+  with check (user_id = auth.uid() and status = 'new' and answer is null and public.can_suggest());
+drop policy if exists "admin all" on public.suggestions;
+create policy "admin all" on public.suggestions for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.suggestions to authenticated;
+
+create or replace function public.admin_suggestions()
+returns table(id uuid, created_at timestamptz, kind text, message text, lang text, status text, email text, display_name text, contact text, phone text)
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query select s.id, s.created_at, s.kind, s.message, s.lang, s.status, u.email::text, p.display_name::text, p.contact::text, p.phone::text
+  from suggestions s left join auth.users u on u.id = s.user_id left join profiles p on p.id = s.user_id
+  order by s.created_at desc;
+end $$;
+revoke all on function public.admin_suggestions() from public;
+grant execute on function public.admin_suggestions() to authenticated;

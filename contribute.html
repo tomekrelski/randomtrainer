@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build with me – Random Trainer</title>
+<meta name="description" content="Suggest a training or send a request to Random Trainer.">
+<link rel="canonical" href="https://randomtrainer.com/contribute.html">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=24">
+<style>
+  .bd { text-align: center; max-width: 560px; margin: 0 auto; }
+  .bd h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(2.4rem, 10vw, 4rem); line-height: 1.1; cursor: default; }
+  .bd .kinds { display: flex; flex-direction: column; gap: 10px; margin: 24px 0; }
+  .bd textarea { width: 100%; box-sizing: border-box; font: inherit; border: 2px solid var(--ink); border-radius: 18px; padding: 12px; }
+  .bd [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <a class="brand" href="index.html" aria-label="Random Trainer">Random Trainer</a>
+    <a class="pandanav" href="about.html" aria-label="About me" title="About me"><img src="img/panda-head.png" alt=""></a>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+    <div class="menu" id="menu">
+      <div class="menuin">
+        <a class="acc" href="index.html" id="home">Home</a>
+        <button class="acc" id="lgopen" type="button">Log in</button>
+        <a class="acc" href="contribute.html" data-bl>Build with me</a>
+        <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="es">ES</button><button type="button" data-l="pl">PL</button></nav>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="bd">
+  <h1 id="b-h"></h1>
+  <p id="b-p"></p>
+  <div id="b-form">
+    <div class="kinds" role="group"><button type="button" data-k="training"></button><button type="button" data-k="request"></button><button type="button" data-k="website"></button></div>
+    <p><textarea id="b-t" rows="5" maxlength="1000"></textarea></p>
+    <p><button class="qn" type="button" id="b-s"></button></p>
+  </div>
+  <p id="b-out" hidden><button class="qn" type="button" id="b-in"></button></p>
+  <p class="note" id="b-n" aria-live="polite"></p>
+</main>
+
+<dialog id="lg" aria-labelledby="lg-h">
+  <div class="qin">
+    <div class="qtop"><span></span><button class="qx" type="button" id="lg-x" aria-label="Close">×</button></div>
+    <div class="step on">
+      <div id="lg-form">
+        <h3 id="lg-h">Log in</h3>
+        <p class="why" id="lg-why"></p>
+        <label class="chk" id="lg-chk"><input type="checkbox" id="lg-18"><span id="lg-18t"></span></label>
+        <p class="note" id="lg-18n"></p>
+        <div class="qnav"><button class="qn" type="button" id="lg-goog"></button></div>
+        <p class="note" id="lg-gh" hidden></p>
+        <p class="or" id="lg-or"></p>
+        <p class="sub" id="lg-sub"></p>
+        <label class="fld"><span id="lg-ml"></span><input type="email" id="lg-mail" autocomplete="email" inputmode="email"></label>
+        <p class="err" id="lg-err" role="alert"></p>
+        <div class="qnav"><button class="qn alt" type="button" id="lg-send"></button></div>
+        <p class="note" id="lg-sent" aria-live="polite"></p>
+      </div>
+      <div id="lg-in" hidden>
+        <h3 id="lg-h2"></h3>
+        <p class="sub" id="lg-who"></p>
+        <div class="qnav"><button class="qn alt" type="button" id="lg-out"></button><a class="qn" id="lg-prof" href="profile.html"></a></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="trainings-data.js?v=1"></script>
+<script src="app.js?v=24"></script>
+<script src="random-training.js?v=26"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="auth.js?v=13"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, kind = "training", msg = "", ready = false;
+  var L = {
+    en: { h: "Build it with the Panda", p: "Help make the site and the trainings better. Only I read what you send.", training: "Suggest a training", request: "Send a request", website: "Website idea or problem", ph: "Write here…", s: "Send", i: "Log in to send", ok: "Thanks, the Panda got it.", empty: "Please write your message.", err: "Could not send. Please try again later." },
+    es: { h: "Créalo con el Panda", p: "Ayuda a mejorar la web y los entrenamientos. Solo yo leo lo que envías.", training: "Propón un entrenamiento", request: "Envía una solicitud", website: "Idea o problema de la web", ph: "Escribe aquí…", s: "Enviar", i: "Inicia sesión para enviar", ok: "Gracias, el Panda lo ha recibido.", empty: "Escribe tu mensaje.", err: "No se pudo enviar. Inténtalo más tarde." },
+    pl: { h: "Twórz razem z Pandą", p: "Pomóż ulepszyć stronę i treningi. Tylko ja czytam to, co wysyłasz.", training: "Zaproponuj trening", request: "Wyślij prośbę", website: "Pomysł lub problem ze stroną", ph: "Napisz tutaj…", s: "Wyślij", i: "Zaloguj się, aby wysłać", ok: "Dzięki, Panda to dostał.", empty: "Napisz wiadomość.", err: "Nie udało się wysłać. Spróbuj później." }
+  };
+  function lg() { var l = document.documentElement.lang; return L[l] ? l : "en"; }
+  var ks = Array.prototype.slice.call(document.querySelectorAll("[data-k]"));
+  function paint() {
+    var t = L[lg()];
+    $("b-h").textContent = t.h; $("b-p").textContent = t.p; $("b-t").placeholder = t.ph; $("b-t").setAttribute("aria-label", t.ph); $("b-s").textContent = t.s; $("b-in").textContent = t.i;
+    ks.forEach(function (b) { var k = b.getAttribute("data-k"); b.textContent = t[k]; b.className = "qn" + (k === kind ? "" : " alt"); b.setAttribute("aria-pressed", k === kind); });
+    $("b-form").hidden = !window.RT_USER; $("b-out").hidden = !ready || !!window.RT_USER;
+    $("b-n").textContent = msg ? t[msg] : "";
+    document.title = t.h + " – Random Trainer";
+  }
+  ks.forEach(function (b) { b.addEventListener("click", function () { kind = b.getAttribute("data-k"); msg = ""; paint(); }); });
+  $("b-in").addEventListener("click", function () { $("lgopen").click(); });
+  $("b-s").addEventListener("click", function () {
+    var text = $("b-t").value.trim(), b = this;
+    if (!text) { msg = "empty"; paint(); return; }
+    b.disabled = true;
+    function end(k) { b.disabled = false; msg = k; if (k === "ok") $("b-t").value = ""; paint(); }
+    window.RT_SB.from("suggestions").insert({ kind: kind, message: text, lang: lg() }).then(function (r) { if (r.error) console.warn(r.error.message); end(r.error ? "err" : "ok"); }, function () { end("err"); });
+  });
+  document.addEventListener("rt-auth", function () { ready = true; paint(); });
+  new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  paint();
+})();
+</script>
+<script src="build-link.js?v=1"></script>
+</body>
+</html>

@@ -108,3 +108,8 @@ cal_slots         day, hour, booking_id (empty = free). Admin only.
 cal_blocks        from_date, to_date, from_hour, to_hour. Admin only.
 cal_bookings      id, created_at, day, hours, name, contact, user_id, seen. Admin only; deleting one frees its hours.
 cal_month(), cal_book()   used by calendar.js, also for guests (no names are returned).
+
+IDEAS (Step 20 in sql-history.sql, 31 Dec 2026)
+suggestions       id, created_at, user_id, kind (training / request / website), message, lang, status (new / seen / done), answer (for later)
+                  Logged-in people add rows (max 10 per day, can_suggest()); only the admin reads them, with admin_suggestions().
+                  Written by: contribute.html. Read by: admin-ideas.js

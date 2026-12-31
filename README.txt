@@ -50,3 +50,10 @@ OTHER
   CNAME                custom domain for GitHub Pages (randomtrainer.com). Do not change.
   database.txt         notes about the Supabase tables, views and functions
   README.txt           this file (not used by the site)
+
+ADDED 31 Dec 2026
+  about.html           About me page
+  contribute.html      "Build with me": logged-in people send training ideas, requests, website ideas
+  build-link.js        the "Build with me" link in the menu and on the main page
+  admin-ideas.js       admin panel: the Ideas tab
+  sql-history.sql      all SQL steps (not used by the site)
