@@ -601,3 +601,9 @@ dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
   .pandanav { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 46px; height: 44px; margin-left: 6px; border-radius: 12px; }
   .pandanav img { width: 40px; height: auto; display: block; }
   .pandanav:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  /* the head tilts and swings when a page opens, and on hover */
+  .pandanav img { transform-origin: 50% 80%; animation: pandatilt 1.6s .2s ease-in-out both; }
+  .pandanav:hover img { animation-name: pandatilt2; animation-delay: 0s; }
+  @keyframes pandatilt { 0%, 100% { transform: none; } 25% { transform: rotate(-16deg); } 50% { transform: rotate(11deg); } 72% { transform: rotate(-6deg); } 88% { transform: rotate(3deg); } }
+  @keyframes pandatilt2 { 0%, 100% { transform: none; } 25% { transform: rotate(-16deg); } 50% { transform: rotate(11deg); } 72% { transform: rotate(-6deg); } 88% { transform: rotate(3deg); } }
+  @media (prefers-reduced-motion: reduce) { .pandanav img { animation: none; } }
