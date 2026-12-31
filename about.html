@@ -18,18 +18,8 @@
   .ab .big { font-size: 1.25rem; font-weight: 600; }
   .ab .go { margin-top: 36px; }
   .ab h1 { margin: 0 0 8px; }
-  .logo { position: relative; display: block; width: min(420px, 100%); margin: 0 auto; animation: sway 1.4s ease-out both; }
-  .logo img { display: block; width: 100%; height: auto; animation: glitch 1.4s steps(1) both; }
-  .logo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.85) 50%, transparent 60%) 150% 0 / 300% 100% no-repeat;
-    -webkit-mask: url(img/kung-surf-panda-tarifa.png) center / contain no-repeat; mask: url(img/kung-surf-panda-tarifa.png) center / contain no-repeat; animation: shine 1.2s .9s ease-in-out; }
-  @keyframes sway { 0% { transform: scale(.92) rotate(-4deg); } 40% { transform: scale(1.03) rotate(2deg); } 70% { transform: rotate(-1deg); } 100% { transform: none; } }
-  @keyframes glitch { 0%, 30%, 52%, 100% { transform: none; filter: none; clip-path: none; }
-    10% { transform: translateX(-6px); filter: drop-shadow(8px 0 rgba(0,0,0,.25)); }
-    18% { transform: translateX(5px) skewX(6deg); clip-path: inset(20% 0 35% 0); }
-    24% { transform: translateX(-3px); }
-    44% { transform: translateX(4px); clip-path: inset(55% 0 8% 0); } }
-  @keyframes shine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
-  @media (prefers-reduced-motion: reduce) { .logo, .logo img, .logo::after { animation: none; } }
+  .logo { display: block; width: min(420px, 100%); margin: 0 auto; }
+  .logo img { display: block; width: 100%; height: auto; }
   .l { display: none; } .l.on { display: block; }
 </style>
 </head>
