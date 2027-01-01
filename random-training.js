@@ -590,6 +590,16 @@
   function fail() { ["rt-err", "pf-err"].forEach(function (i) { var er = $(i); if (er) er.textContent = T("rt_dberr"); }); try { haptic("error"); } catch (x) {} }
   function sb() { return window.RT_SB; }
   function uid() { return window.RT_USER ? window.RT_USER.id : null; }
+  /* trainings hidden in Admin are not rolled, but whoever accepted one keeps it (needs Step 21 in sql-history.sql) */
+  function loadHidden(c) {
+    return trReady.then(function () {
+      var miss = state.list.map(function (e) { return e.id; }).filter(function (id) { return !byId(id); });
+      if (!miss.length) return;
+      return c.from("trainings").select("id,category,difficulty,hazard,extend,video_url,en,es,pl").in("id", miss).then(function (r) {
+        if (!r.error && r.data) TR = TR.concat(fromDb(r.data));   /* added to TR only, never to the roll pool */
+      }, function () {});
+    });
+  }
   function loadMine() {
     var c = sb(), id = uid(); if (!c || !id) return Promise.resolve();
     return Promise.all([
@@ -611,6 +621,7 @@
       });
       var n = $("rtnm"); if (n && !n.value) n.value = state.name;
       var ct = $("rtct2"); if (ct && !ct.value) ct.value = state.contact;
+      return loadHidden(c);
     }, function () { state.err = true; });
   }
   document.addEventListener("rt-auth", function () {

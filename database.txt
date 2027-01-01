@@ -29,6 +29,7 @@ booking_private   booking_id, price, paid (bool), method, admin_note
 TRAININGS (free random trainings)
 trainings         id, active (bool), category, difficulty, hazard, extend, video_url, en, es, pl (jsonb), updated_at
                   Used by: random-training.js (reads), admin.js (Trainings tab)
+                  Logged-in people can also read a hidden training they accepted (Step 21 in sql-history.sql)
 enrollments       id, user_id, training_id, start_date, total_days, created_at, unit (text, max 20; added 19 Dec 2026)
                   unit = what the person counts in this training (for example push-ups), typed once
                   Used by: random-training.js (accepted trainings in the profile)

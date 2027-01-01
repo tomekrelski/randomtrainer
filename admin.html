@@ -52,6 +52,15 @@
   .ad .legend i.f { background: var(--ink); }
   .ad ol.top { margin: 0 0 14px; padding-left: 22px; }
   .ad ol.top li { margin: 0 0 4px; }
+  .ad .selall { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 0 18px; cursor: pointer; font-weight: 600; }
+  .ad .selall input, .ad .row .pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .ad .row .pick { flex: none; display: flex; padding: 6px 2px; cursor: pointer; }
+  .ad .row.sel { box-shadow: inset 0 0 0 2px var(--ink); }
+  .ad .row .t { flex-basis: 220px; }
+  .ad .selbar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--bg); border: 2px solid var(--ink); border-radius: 22px; padding: 10px 16px; }
+  .ad .selbar[hidden] { display: none; }
+  .ad .selbar b { margin-right: auto; }
+  .ad .selbar .qn.del { background: #d62828; border-color: #d62828; color: #fff; }
   @media (max-width: 520px) { .ad .two { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -237,7 +246,16 @@
       <button class="qn alt sm" type="button" id="ad-pdf">Download PDF</button>
     </div>
     <p class="err" id="ad-err" role="alert"></p>
+    <label class="selall"><input type="checkbox" id="ad-all"><span>Select all shown</span></label>
     <div id="ad-list"></div>
+    <div class="selbar" id="ad-bar" hidden>
+      <b id="ad-seln"></b>
+      <button class="qn sm" type="button" id="ad-bhide">Hide</button>
+      <button class="qn sm" type="button" id="ad-bshow">Show</button>
+      <button class="qn sm del" type="button" id="ad-bdel">Delete</button>
+      <button class="qn alt sm" type="button" id="ad-bx">Cancel</button>
+    </div>
+    <p class="sum" id="ad-bmsg" role="status"></p>
     <p class="note">The PDF downloads straight away: one training per page, with a box for your notes. It contains the trainings shown now, so use the filter to pick Active only.</p>
     <p class="note">Hidden trainings are not rolled on the site. Delete only if nobody uses it, otherwise hide it.</p>
     </div>
@@ -339,7 +357,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="admin.js?v=8"></script>
+<script src="admin.js?v=9"></script>
 <script src="admin-users.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>

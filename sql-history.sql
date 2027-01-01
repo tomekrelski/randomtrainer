@@ -155,3 +155,15 @@ begin
 end $$;
 revoke all on function public.admin_suggestions() from public;
 grant execute on function public.admin_suggestions() to authenticated;
+
+
+-- =====================================================================
+-- STEP 21  (1 Jan 2027)  STATUS: NOT RUN
+-- A hidden training stays visible to the people who already accepted it.
+-- =====================================================================
+drop policy if exists "read my accepted" on public.trainings;
+create policy "read my accepted" on public.trainings for select to authenticated
+  using (exists (select 1 from public.enrollments e where e.training_id = trainings.id and e.user_id = auth.uid()));
+
+-- check: should show one row
+select policyname from pg_policies where tablename = 'trainings' and policyname = 'read my accepted';

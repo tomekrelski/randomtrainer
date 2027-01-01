@@ -6,7 +6,7 @@
   var LVLS = ["Easy", "Medium", "Difficult"], HZ = ["none", "low", "medium"];
   var LAB = ["Title", "Try it today (short task)", "Description", "Panda tip", "Careful (warning)", "Progression",
     "What you get: day 1", "What you get: day 3", "What you get: week", "What you get: month", "What you get: for life"];
-  var list = [], stats = {}, editing = null;   /* editing = training id, or 0 for a new one */
+  var list = [], stats = {}, sel = {}, editing = null;   /* editing = training id, or 0 for a new one */
 
   if (!window.supabase) { $("ad-load").innerHTML = "<p class='who'>Could not load the page tools. Reload the page.</p>"; return; }
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: "implicit", detectSessionInUrl: false, persistSession: true, autoRefreshToken: true } });
@@ -68,6 +68,7 @@
       n++; shown.push(t);
       var row = document.createElement("div"); row.className = "row" + (t.active ? "" : " off");
       var d = document.createElement("div"); d.className = "t";
+      row.appendChild(pick(t, title, row));
       var b = document.createElement("b"); b.textContent = "#" + t.id + "  " + title;
       if (hasVid) { var yt = document.createElement("a"); yt.className = "yt"; yt.textContent = "YT"; yt.title = "Open the video"; var vu = String(t.video_url).trim(); if (/^https:\/\//.test(vu)) { yt.href = vu; yt.target = "_blank"; yt.rel = "noopener noreferrer"; } b.appendChild(yt); }
       var s = document.createElement("span"), x = stats[t.id];
@@ -78,10 +79,11 @@
       bt.appendChild(btn("Edit ES", "qn alt sm", function () { openEd(t, "es"); }));
       bt.appendChild(btn("Edit PL", "qn alt sm", function () { openEd(t, "pl"); }));
       bt.appendChild(btn(t.active ? "Hide" : "Show", "qn alt sm", function () { toggle(t); }));
-      bt.appendChild(btn("Delete", "qn alt sm", function () { del(t, title); }));
+      bt.appendChild(btn("Delete", "qn alt sm", function () { remove([t]); }));
       row.appendChild(bt); box.appendChild(row);
     });
     $("ad-count").textContent = "(" + n + " of " + list.length + ")";
+    drawBar();
     drawTr();
   }
   function btn(label, cls, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = label; b.addEventListener("click", fn); return b; }
@@ -94,14 +96,62 @@
       t.active = !t.active; draw();
     }, function () { $("ad-err").textContent = "Could not change it. Please try again."; });
   }
-  function del(t, title) {
-    if (!window.confirm("Delete training #" + t.id + " “" + title + "” for good?")) return;
-    sb.from("trainings").delete().eq("id", t.id).select("id").then(function (r) {
-      if (r.error) { $("ad-err").textContent = "Could not delete it. Someone may use it in their progress. Hide it instead."; console.warn(r.error.message); return; }
-      if (!r.data || !r.data.length) { $("ad-err").textContent = "Nothing was deleted. No permission?"; return; }
-      list = list.filter(function (x) { return x.id !== t.id; }); draw();
-    }, function () { $("ad-err").textContent = "Could not delete it. Please try again."; });
+  /* ---- select several (only the rows shown now count) ---- */
+  function picked() { return shown.filter(function (t) { return sel[t.id]; }); }
+  function pick(t, title, row) {
+    var l = document.createElement("label"); l.className = "pick";
+    var c = document.createElement("input"); c.type = "checkbox"; c.checked = !!sel[t.id]; c.setAttribute("aria-label", "Select " + title);
+    if (c.checked) row.classList.add("sel");
+    c.addEventListener("change", function () { sel[t.id] = c.checked; row.classList.toggle("sel", c.checked); $("ad-bmsg").textContent = ""; drawBar(); });
+    l.appendChild(c); return l;
   }
+  function drawBar() {
+    var n = picked().length, all = $("ad-all");
+    $("ad-bar").hidden = !n; $("ad-seln").textContent = n + " selected";
+    all.checked = n > 0 && n === shown.length; all.indeterminate = n > 0 && n < shown.length;
+  }
+  function busy(on) { ["ad-bhide", "ad-bshow", "ad-bdel", "ad-bx"].forEach(function (i) { $(i).disabled = on; }); }
+  function setActive(on) {
+    var ids = picked().map(function (t) { return t.id; });
+    if (!ids.length) return;
+    $("ad-err").textContent = ""; busy(true);
+    sb.from("trainings").update({ active: on, updated_at: new Date().toISOString() }).in("id", ids).select("id").then(function (r) {
+      busy(false);
+      if (r.error || !r.data || !r.data.length) { $("ad-err").textContent = "Could not change them. No permission?"; return; }
+      var ok = {}; r.data.forEach(function (x) { ok[x.id] = true; });
+      list.forEach(function (t) { if (ok[t.id]) t.active = on; });
+      sel = {}; $("ad-bmsg").textContent = (on ? "Shown again: " : "Hidden: ") + r.data.length + "."; draw();
+    }, function () { busy(false); $("ad-err").textContent = "Could not change them. Please try again."; });
+  }
+  /* delete: trainings that somebody accepted are never deleted, so nobody loses progress */
+  function remove(items) {
+    if (!items.length) return;
+    var ids = items.map(function (t) { return t.id; });
+    var fail = function () { busy(false); $("ad-err").textContent = "Could not delete. Please try again."; };
+    $("ad-err").textContent = ""; $("ad-bmsg").textContent = ""; busy(true);
+    sb.from("enrollments").select("training_id").in("training_id", ids).then(function (u) {
+      if (u.error) { fail(); return; }
+      var used = {}; (u.data || []).forEach(function (x) { used[x.training_id] = true; });
+      var free = ids.filter(function (i) { return !used[i]; }), kept = ids.length - free.length;
+      var keptText = kept ? kept + " kept because people use " + (kept === 1 ? "it" : "them") + ". Hide instead." : "";
+      if (!free.length) { busy(false); $("ad-bmsg").textContent = "Nothing deleted. " + keptText; return; }
+      var what = free.length === 1 ? "training #" + free[0] : free.length + " trainings";
+      if (!window.confirm("Delete " + what + " for good?" + (keptText ? "\n" + keptText : ""))) { busy(false); return; }
+      sb.from("trainings").delete().in("id", free).select("id").then(function (r) {
+        busy(false);
+        if (r.error) { $("ad-err").textContent = "Could not delete. Hide instead."; console.warn(r.error.message); return; }
+        if (!r.data || !r.data.length) { $("ad-err").textContent = "Nothing was deleted. No permission?"; return; }
+        var gone = {}; r.data.forEach(function (x) { gone[x.id] = true; });
+        list = list.filter(function (t) { return !gone[t.id]; });
+        sel = {}; $("ad-bmsg").textContent = "Deleted: " + r.data.length + ". " + keptText; fillCats(); draw();
+      }, fail);
+    }, fail);
+  }
+  $("ad-all").addEventListener("change", function () { var on = this.checked; shown.forEach(function (t) { sel[t.id] = on; }); $("ad-bmsg").textContent = ""; draw(); });
+  $("ad-bhide").addEventListener("click", function () { setActive(false); });
+  $("ad-bshow").addEventListener("click", function () { setActive(true); });
+  $("ad-bdel").addEventListener("click", function () { remove(picked()); });
+  $("ad-bx").addEventListener("click", function () { sel = {}; draw(); });
 
   /* ---- add / edit ---- */
   function openEd(t, lang) {
