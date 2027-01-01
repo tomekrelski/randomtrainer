@@ -607,3 +607,17 @@ dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
   @keyframes pandatilt { 0%, 100% { transform: none; } 25% { transform: rotate(-16deg); } 50% { transform: rotate(11deg); } 72% { transform: rotate(-6deg); } 88% { transform: rotate(3deg); } }
   @keyframes pandatilt2 { 0%, 100% { transform: none; } 25% { transform: rotate(-16deg); } 50% { transform: rotate(11deg); } 72% { transform: rotate(-6deg); } 88% { transform: rotate(3deg); } }
   @media (prefers-reduced-motion: reduce) { .pandanav img { animation: none; } }
+
+/* ---- one button shape on every page ---- */
+.cta2 { text-decoration: none; }
+.cta2.bk { background: var(--ink); color: var(--bg); }
+.cta2.bk i, .cta2.bk:hover i { background: #fff; }
+.cta2.bk i img { width: 70px; height: auto; display: block; }
+.cta2.bk:hover, .cta2.bk:focus-visible { background: var(--bg); color: var(--ink); }
+.cta2 i svg.turn { animation: turn 3s ease-in-out infinite; }
+@keyframes turn { 0%, 40% { transform: rotate(0); } 70%, 100% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .cta2 i svg.turn { animation: none; } }
+.qb, .callink { border: 2px solid var(--ink); border-radius: 999px; background: var(--bg); color: var(--ink); text-decoration: none; padding: 10px 18px; font-size: .9rem; font-weight: 600; }
+.qb:hover, .callink:hover { background: var(--ink); color: var(--bg); }
+.calday, .calb, .calslot { border-width: 2px; }
+.calslot { border-radius: 999px; }

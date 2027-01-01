@@ -23,7 +23,7 @@
   function draw() {
     if (!rows) return;
     box.hidden = false; list.innerHTML = ""; none.hidden = rows.length > 0;
-    book.textContent = T(rows.length ? "ses_book2" : "ses_book");
+    book.querySelector("span").textContent = T(rows.length ? "ses_book2" : "ses_book");
     rows.forEach(function (s) {
       var c = el("div", "sc"), fb = el("div", "scf");
       c.appendChild(el("b", "", fmt(s.s_date)));
