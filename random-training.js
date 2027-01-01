@@ -567,6 +567,7 @@
       var h = el("span", "chh"); h.appendChild(el("b", "", a[0]));
       h.appendChild(el("em", o.s === "todo" ? "hot" : "", T(o.s === "done" ? "rt_finished" : o.s === "todo" ? "rt_f_todo" : e.start > today() ? "rt_starts_tm" : "rt_done_today"))); b.appendChild(h);
       b.appendChild(el("span", "chs", T("rt_c_" + t.c.replace(/[^A-Za-z]/g, "")) + " · " + T("rt_d_" + t.d)));
+      var sc = el("span", "rscore"); sc.hidden = true; sc.setAttribute("data-score", t.id); b.appendChild(sc);   /* filled by reviews.js */
       b.appendChild(mbar(e));
       b.appendChild(el("span", "chgo", T("rt_open")));   /* visible button: the whole row opens the progress */
       main.appendChild(b);
@@ -584,6 +585,7 @@
     if (c.all && !shown) box.appendChild(el("p", "desc", T("rt_f_none")));
     drawBelt(); $("rm-pts").textContent = pts(); $("rm-str").textContent = streak(); $("rm-fin").textContent = nfin;
     drawBar();
+    if (window.RT_SCORES) window.RT_SCORES();
   }
 
   /* ---- progress in the account: enrollments + check_ins ---- */

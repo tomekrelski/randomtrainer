@@ -101,6 +101,7 @@ review_belt(user)                   internal: belt number 0 to 5 counted from th
 can_review(p_training)              reviews.js: true if the logged-in person did at least 1 day of that training
 save_review(p_training, p_rating, p_comment)  reviews.js: writes or changes my own review (max 20 new reviews per day)
 delete_review(p_training)           reviews.js: deletes my own review
+review_scores()                     reviews.js: average pandas and number of reviews per training, everybody (Step 22)
 training_reviews_list(p_training)   reviews.js: reviews of one training for everybody, also guests (first name, belt, date)
 admin_reviews()                     admin-reviews.js: all reviews with the person's email and name (admin only)
 

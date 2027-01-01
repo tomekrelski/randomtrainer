@@ -63,6 +63,9 @@
   /* styles (same look as the rest of the site) */
   var st = document.createElement("style");
   st.textContent =
+    ".rscore{display:flex;align-items:center;gap:6px;font:inherit;font-size:.85rem;font-weight:600;color:inherit;background:none;border:0;padding:0}" +
+    ".rscore[hidden]{display:none}.rscore img{height:18px;width:auto}" +
+    "button.rscore{margin:0 0 10px;padding:2px 0;cursor:pointer}#rt .hero .rscore{color:var(--bg)}#rt .hero .rscore img{background:var(--bg);border-radius:50%;padding:3px;height:24px;box-sizing:border-box}" +
     "#rvw{margin:16px 0;text-align:left}" +
     "#rvw [hidden]{display:none!important}" +
     "#rvw .rvd{border:2px solid var(--ink);border-radius:18px}" +
@@ -245,8 +248,37 @@
     if (can === false) { hint.textContent = T("need1"); hint.hidden = false; }
   }
 
+  /* average score on the rolled card and in the profile list (needs Step 22); nothing when no reviews */
+  var scores = {}, stries = 0, sreq = 0, sbtn = null;
+  if (card && $("rtct")) {
+    sbtn = h("button", "rscore"); sbtn.type = "button"; sbtn.id = "rc-score"; sbtn.hidden = true;
+    $("rtct").parentNode.insertBefore(sbtn, $("rtct").nextSibling);
+    sbtn.addEventListener("click", function () { var d = $("rvw-d"); d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  }
+  function paintScores() {
+    var all = document.querySelectorAll(".rscore[data-score]");
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i], x = scores[e.getAttribute("data-score")];
+      e.textContent = ""; e.hidden = !x;
+      if (!x) continue;
+      var txt = fmtAvg(+x[0]) + " \u00b7 " + (e === sbtn ? F2(T(x[1] === 1 ? "n1" : "nn"), { n: x[1] }) : x[1]);
+      e.appendChild(head()); e.appendChild(h("span", "", txt));
+    }
+  }
+  function loadScores() {
+    var s = sbc();
+    if (!s) { if (stries++ < 10) setTimeout(loadScores, 400); return; }
+    var my = ++sreq;
+    s.rpc("review_scores").then(function (r) {
+      if (my !== sreq) return;
+      if (r.error) { console.warn("review scores:", r.error.message); return; }
+      scores = r.data || {}; paintScores();
+    }, function () {});
+  }
+  window.RT_SCORES = paintScores;
+
   function drawAll() {
-    drawFilters(); drawSummary(); drawList(); drawAct();
+    paintScores(); drawFilters(); drawSummary(); drawList(); drawAct();
     $("rvw-err").textContent = failed ? T("e_load") : "";
   }
 
@@ -282,7 +314,12 @@
   };
 
   /* events */
-  document.addEventListener("rt-training", function () { onTraining(false); });
+  document.addEventListener("rt-training", function () {
+    if (sbtn && window.RT_CURRENT) { sbtn.setAttribute("data-score", window.RT_CURRENT.id); paintScores(); }
+    onTraining(false);
+  });
+  document.addEventListener("rt-reviewed", loadScores);
+  document.addEventListener("rt-unreviewed", loadScores);
   document.addEventListener("rt-done", function () {   /* a day was just saved: check again if writing is allowed now */
     var t = window.RT_CURRENT, s = sbc(); if (!t || t.id == null || !s || !window.RT_USER) return;
     var id = t.id, my = req;
@@ -338,6 +375,8 @@
     }, function () { back(T("e_gen")); });
   });
 
+  if (sbtn && window.RT_CURRENT) sbtn.setAttribute("data-score", window.RT_CURRENT.id);
   drawAll();
   onTraining(false);
+  loadScores();
 })();

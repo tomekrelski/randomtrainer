@@ -70,7 +70,7 @@ grant execute on function public.admin_today() to authenticated;
 -- =====================================================================
 
 -- =====================================================================
--- STEP 18  (21 Dec 2026)  STATUS: NOT RUN
+-- STEP 18  (21 Dec 2026)  STATUS: RUN
 -- Calendar: free times, blocks, instant bookings.
 -- =====================================================================
 create table if not exists public.cal_bookings (id uuid primary key default gen_random_uuid(), created_at timestamptz default now(),
@@ -121,7 +121,7 @@ select (select count(*) from information_schema.tables where table_schema = 'pub
 
 
 -- =====================================================================
--- STEP 20  (31 Dec 2026)  STATUS: NOT RUN
+-- STEP 20  (31 Dec 2026)  STATUS: RUN
 -- Suggestions and requests from contribute.html.
 -- =====================================================================
 create table if not exists public.suggestions (
@@ -158,7 +158,7 @@ grant execute on function public.admin_suggestions() to authenticated;
 
 
 -- =====================================================================
--- STEP 21  (1 Jan 2027)  STATUS: NOT RUN
+-- STEP 21  (1 Jan 2027)  STATUS: RUN
 -- A hidden training stays visible to the people who already accepted it.
 -- =====================================================================
 drop policy if exists "read my accepted" on public.trainings;
@@ -167,3 +167,20 @@ create policy "read my accepted" on public.trainings for select to authenticated
 
 -- check: should show one row
 select policyname from pg_policies where tablename = 'trainings' and policyname = 'read my accepted';
+
+
+-- =====================================================================
+-- STEP 22  (1 Jan 2027)  STATUS: NOT RUN
+-- Average review score per training (hidden reviews do not count).
+-- Everybody can read it, guests too. Gives only numbers, no names.
+-- =====================================================================
+create or replace function public.review_scores()
+returns jsonb language sql stable security definer set search_path to 'public' as $$
+  select coalesce(jsonb_object_agg(x.tid, jsonb_build_array(x.a, x.n)), '{}'::jsonb)
+  from (select training_id::text as tid, round(avg(rating)::numeric, 1) as a, count(*) as n
+        from public.training_reviews where not coalesce(hidden, false) group by training_id) x;
+$$;
+grant execute on function public.review_scores() to anon, authenticated;
+
+-- check: shows {} or the scores, e.g. {"12": [4.5, 2]}
+select public.review_scores();
