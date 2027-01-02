@@ -621,3 +621,20 @@ dialog.cal .calrow > .calrow { flex-basis: 100%; margin: 0; }
 .qb:hover, .callink:hover { background: var(--ink); color: var(--bg); }
 .calday, .calb, .calslot { border-width: 2px; }
 .calslot { border-radius: 999px; }
+
+/* rolled card buttons: Accept is the big one, Another is smaller */
+#rt .bar2 .qn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 58px; }
+#rt .bar2 .alt { flex: 0 0 auto; }
+#rt .bar2 #rtaccept { flex: 1; font-size: 1.1rem; line-height: 1.2; }
+#rt .bar2 #rtaccept svg { width: 22px; height: 22px; flex: 0 0 22px; }
+#rt .bar2 #rtaccept { white-space: nowrap; }
+@media (max-width: 430px) {
+  #rt .bar2 { gap: 8px; }
+  #rt .bar2 .qn { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  #rt .bar2 #rtaccept { font-size: 1rem; }
+}
+@media (max-width: 374px) {
+  #rt .bar2 #rtaccept svg { display: none; }
+  #rt .bar2 .qn { font-size: .92rem; padding-left: 10px; padding-right: 10px; }
+  #rt .bar2 #rtaccept { font-size: .92rem; }
+}
