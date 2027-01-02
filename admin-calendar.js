@@ -6,7 +6,7 @@
   btn.type = "button"; btn.id = "tb-cal"; btn.className = "qn alt sm"; btn.textContent = "Calendar"; tabs.insertBefore(btn, tabs.children[1]);
   box.id = "tab-cal"; box.hidden = true; tabs.parentNode.append(box);
   function field(l, t) { return "<label>" + l + " <input type='" + t + "' id='c-" + l.toLowerCase().replace(" ", "") + "'></label>"; }
-  box.innerHTML = "<h2>My calendar</h2><div id='c-view'></div><h2>Bookings</h2><div class='fbar'><span id='c-bkf' class='calrow'></span><input type='search' id='c-bkq' placeholder='Search name or email' aria-label='Search bookings'></div><div id='c-bk'></div><h2>Add free times (when I can give lessons)</h2><p>Tarifa time, whole hours. 10 to 13 means 10:00, 11:00, 12:00.</p><div class='calrow'>" +
+  box.innerHTML = "<h2>My calendar</h2><div id='c-view'></div><h2>Bookings</h2><div class='fbar'><span id='c-bkf' class='calrow'></span><input type='search' id='c-bkq' placeholder='Search name or email' aria-label='Search bookings'><button type='button' class='qn alt sm' id='c-bksel'>Select</button></div><div id='c-bk'></div><h2>Add free times (when I can give lessons)</h2><p>Tarifa time, whole hours. 10 to 13 means 10:00, 11:00, 12:00.</p><div class='calrow'>" +
     field("From date", "date") + field("To date", "date") + field("From hour", "number") + field("To hour", "number") + "</div><div class='calrow'>" +
     ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(function (n, i) { return "<label>" + n + "<input type='checkbox' class='c-wd' value='" + i + "' checked></label>"; }).join("") +
     "</div><div class='calrow'><button type='button' class='qn sm' id='c-add'>Add free times</button><button type='button' class='qn sm' id='c-addall'>Add all day (9–21)</button><button type='button' class='qn alt sm' id='c-block'>Block</button><button type='button' class='qn alt sm' id='c-blockall'>Block all day</button><button type='button' class='qn alt sm' id='c-del'>Remove free times</button></div><p id='c-msg' role='status' style='position:fixed;left:16px;right:16px;bottom:16px;z-index:50;margin:0;padding:14px;border-radius:14px;background:#000;color:#fff;border:2px solid #fff;text-align:center;display:none'></p><p>Block uses the dates and hours (every day; hours 0 to 24 = whole day). Weekdays are only for adding and removing.</p><h2>Blocks</h2><div id='c-bl'></div>";
@@ -77,7 +77,7 @@
   $("c-block").onclick = function () { block(form()); };
   $("c-blockall").onclick = function () { block(hoursSet(0, 24)); };
   $("c-del").onclick = function () { var f = form(); if (f) sb.from("cal_slots").delete().in("day", f.days).in("hour", f.hours).is("booking_id", null).then(done); };
-  var all = [], now = "", show = "up";
+  var all = [], now = "", show = "up", sel = null;
   function drawBk() {
     var f = $("c-bkf"), out = $("c-bk"), q = $("c-bkq").value.trim().toLowerCase(), last = "";
     var sets = [["up", "Upcoming", function (k) { return k.day >= now; }], ["new", "New", function (k) { return k.day >= now && !k.seen; }],
@@ -87,6 +87,7 @@
     var list = all.filter(sets.filter(function (x) { return x[0] === show; })[0][2]).filter(function (k) { return (k.name + " " + k.contact).toLowerCase().indexOf(q) > -1; });
     list.sort(function (a, b) { return (a.day + (100 + a.hours[0])).localeCompare(b.day + (100 + b.hours[0])); });
     if (show === "past") list.reverse();
+    $("c-bksel").textContent = sel ? "Done selecting" : "Select";
     list.forEach(function (k) {
       if (k.day !== last) { last = k.day; out.append(el("h3", new Date(k.day + "T12:00Z").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }))); }
       var r = el("div", null, "row" + (k.seen ? "" : " new")), t = el("div", null, "t"), acts = el("div", null, "b"), digits = k.contact.replace(/\D/g, "");
@@ -95,11 +96,27 @@
       if (digits.length > 8 && k.contact.indexOf("@") < 0) acts.append(el("button", "WhatsApp", "qn alt sm", function () { window.open("https://wa.me/" + digits, "_blank", "noopener"); }));
       if (!k.seen) acts.append(el("button", "Mark seen", "qn alt sm", function () { sb.from("cal_bookings").update({ seen: true }).eq("id", k.id).then(done); }));
       if (k.day >= now) acts.append(el("button", "Cancel booking", "qn alt sm", function () { cancel(k); }));
-      r.append(t, acts); out.append(r);
+      if (sel) {
+        var cb = el("input", null, "pick"); cb.type = "checkbox"; cb.checked = !!sel[k.id]; cb.setAttribute("aria-label", "Select " + k.name);
+        r.append(cb, t);
+        r.onclick = function (e) { if (e.target !== cb) cb.checked = !cb.checked; if (cb.checked) sel[k.id] = true; else delete sel[k.id]; drawBk(); };
+      } else r.append(t, acts);
+      out.append(r);
     });
+    if (sel) {
+      var picked = list.filter(function (k) { return sel[k.id]; }), ids = function (a) { return a.map(function (k) { return k.id; }); };
+      var fresh = picked.filter(function (k) { return !k.seen; }), up = picked.filter(function (k) { return k.day >= now; });
+      out.append(window.AD_BAR([
+        ["Select all", function () { list.forEach(function (k) { sel[k.id] = true; }); drawBk(); }],
+        ["Mark seen (" + fresh.length + ")", function () { sel = null; sb.from("cal_bookings").update({ seen: true }).in("id", ids(fresh)).then(done); }, !fresh.length],
+        ["Cancel bookings (" + up.length + ")", function () { if (!window.confirm("Cancel " + up.length + " booking(s)?")) return; sel = null; sb.from("cal_bookings").delete().in("id", ids(up)).then(done); }, !up.length],
+        ["Close", function () { sel = null; drawBk(); }]
+      ]));
+    }
     if (!list.length) out.append(el("p", all.length ? "No bookings here." : "No bookings yet."));
   }
   $("c-bkq").addEventListener("input", drawBk);
+  $("c-bksel").onclick = function () { sel = sel ? null : {}; drawBk(); };
   function load() {
     var today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
     Promise.all([

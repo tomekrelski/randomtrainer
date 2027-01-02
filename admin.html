@@ -17,6 +17,10 @@
   .ad .fbar input { flex: 1 1 180px; }
   .ad .sm { padding: 8px 16px; font-size: .9rem; }
   .ad .row { border: 2px solid var(--ink); border-radius: 18px; padding: 12px 16px; margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; }
+  .ad .pick { width: 22px; height: 22px; flex: none; accent-color: #000; }
+  .ad .selbar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 2px solid var(--ink); }
+  .ad .selbar .qn:disabled { opacity: .4; cursor: default; }
+  .ad #rq-list h3 { font-size: 1rem; margin: 20px 0 8px; }
   .ad .row.off { opacity: .55; }
   .ad .yt { text-decoration: none; cursor: pointer; display: inline-block; background: #d62828; color: #fff; border-radius: 6px; padding: 0 7px; margin-left: 8px; font-size: .72rem; font-weight: 700; letter-spacing: .03em; vertical-align: 1px; }
   .ad .row .t { flex: 1 1 260px; min-width: 0; }
@@ -128,6 +132,7 @@
       <div class="fbar">
         <select id="rq-st" aria-label="Show"><option value="open">Open (new + seen)</option><option value="new">New only</option><option value="done">Done</option><option value="all">All</option></select>
         <button class="qn alt sm" type="button" id="rq-ref">Refresh</button>
+        <button class="qn alt sm" type="button" id="rq-sel">Select</button>
       </div>
       <p class="err" id="rq-err" role="alert"></p>
       <div id="rq-list"></div>
@@ -357,13 +362,13 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="admin.js?v=10"></script>
+<script src="admin.js?v=11"></script>
 <script src="admin-users.js?v=2"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="admin-marketing.js?v=1"></script>
 <script src="admin-reports.js?v=1"></script>
 <script src="admin-reviews.js?v=1"></script>
 <script src="admin-ideas.js?v=1"></script>
-<script src="admin-calendar.js?v=5"></script>
+<script src="admin-calendar.js?v=6"></script>
 </body>
 </html>

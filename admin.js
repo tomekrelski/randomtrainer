@@ -770,22 +770,44 @@
     if (q.extra) l.push("Extra: " + q.extra);
     return l.join("\n");
   }
+  var rqSel = null; /* null = not selecting, otherwise {id: true} */
+  function dayTitle(d) {
+    var t = new Date(today() + "T12:00:00"), x = new Date(d + "T12:00:00"), diff = Math.round((x - t) / 864e5);
+    var s = x.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: x.getFullYear() === t.getFullYear() ? undefined : "numeric" });
+    return (diff === 0 ? "Today · " : diff === 1 ? "Tomorrow · " : "") + s;
+  }
+  function trDay(q) { return /^\d{4}-\d\d-\d\d$/.test(q.pref_date || "") ? q.pref_date : ""; }
+  /* order: today and later, then no date, then past (newest first) */
+  function byDay(a, b) {
+    var t = today(), x = trDay(a), y = trDay(b), g = function (d) { return !d ? 1 : d >= t ? 0 : 2; };
+    if (g(x) !== g(y)) return g(x) - g(y);
+    if (x !== y) return g(x) === 2 ? y.localeCompare(x) : x.localeCompare(y);
+    var h = function (q) { return String(q.time || q.pref_time || "99").padStart(q.time ? 11 : 5, "0"); };
+    return h(a).localeCompare(h(b));
+  }
+  /* bottom bar used here and in the Calendar tab */
+  window.AD_BAR = function (items) {
+    var bar = document.createElement("div"); bar.className = "selbar";
+    items.forEach(function (x) { var k = btn(x[0], "qn alt sm", x[1]); k.disabled = !!x[2]; bar.appendChild(k); });
+    return bar;
+  };
   function drawReq() {
     var f = $("rq-st").value, box = $("rq-list"), n = 0; box.innerHTML = ""; markCal();
-    reqs.forEach(function (q) {
+    var last = null, shown = [];
+    $("rq-sel").textContent = rqSel ? "Done selecting" : "Select";
+    reqs.slice().sort(byDay).forEach(function (q) {
       if (f === "open" && q.status === "done") return; if (f === "new" && q.status !== "new") return; if (f === "done" && q.status !== "done") return;
-      n++;
+      n++; shown.push(q);
+      var day = trDay(q);
+      if (day !== last) { last = day; var h3 = document.createElement("h3"); h3.textContent = day ? dayTitle(day) + (day < today() ? " (past)" : "") : "No date"; box.appendChild(h3); }
       var m = cLoaded ? matchClient(q) : null, isNew = q.status === "new";
       var row = document.createElement("div"); row.className = "row" + (isNew ? " new" : "");
       var d = document.createElement("div"); d.className = "t";
       var b = document.createElement("b");
       if (isNew) { var t1 = document.createElement("i"); t1.className = "tag"; t1.style.fontStyle = "normal"; t1.textContent = "NEW"; b.appendChild(t1); }
       if (cLoaded && !m && q.status !== "done") { var t2 = document.createElement("i"); t2.className = "tag cl"; t2.style.fontStyle = "normal"; t2.textContent = "NEW CLIENT"; b.appendChild(t2); }
-      var when = "";
-      if (q.pref_date) { var dt = new Date(q.pref_date + "T12:00:00"); when = isNaN(dt) ? q.pref_date : dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
-      when += (q.part ? ", " + q.part : "") + (q.pref_time ? " ~" + q.pref_time : "");
-      if (q.cal) when += ", " + q.time;
-      b.appendChild(document.createTextNode(q.name + (q.cal ? " · Calendar booking" : "") + (when ? " · " + when : "")));
+      var when = q.cal ? q.time : [q.part, q.pref_time ? "~" + q.pref_time : "", day ? "" : q.pref_date].filter(Boolean).join(" ");
+      b.appendChild(document.createTextNode((when ? when + " · " : "") + q.name + (q.cal ? " · Calendar booking" : "")));
       d.appendChild(b);
       function line(txt) { if (!txt) return; var s = document.createElement("span"); s.textContent = txt; d.appendChild(s); }
       line(q.likes ? "Likes: " + q.likes : "");
@@ -798,8 +820,22 @@
       if (q.status !== "done") bt.appendChild(btn(m ? "Create session" : "Create client + session", "qn sm", function () { startFromReq(q); }));
       if (isNew) bt.appendChild(btn("Mark seen", "qn alt sm", function () { setReq(q, "seen"); }));
       bt.appendChild(btn(q.cal ? "Cancel booking" : "Delete", "qn alt sm", function () { delReq(q); }));
-      row.appendChild(bt); box.appendChild(row);
+      if (rqSel) {
+        var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "pick"; cb.checked = !!rqSel[q.id]; cb.setAttribute("aria-label", "Select " + q.name);
+        row.insertBefore(cb, d);
+        row.onclick = function (e) { if (e.target !== cb) cb.checked = !cb.checked; if (cb.checked) rqSel[q.id] = true; else delete rqSel[q.id]; drawReq(); };
+      } else row.appendChild(bt);
+      box.appendChild(row);
     });
+    if (rqSel) {
+      var picked = shown.filter(function (q) { return rqSel[q.id]; }), fresh = picked.filter(function (q) { return q.status === "new"; });
+      box.appendChild(window.AD_BAR([
+        ["Select all", function () { shown.forEach(function (q) { rqSel[q.id] = true; }); drawReq(); }],
+        ["Mark seen (" + fresh.length + ")", function () { bulkSeen(fresh); }, !fresh.length],
+        ["Delete (" + picked.length + ")", function () { bulkDel(picked); }, !picked.length],
+        ["Cancel", function () { rqSel = null; drawReq(); }]
+      ]));
+    }
     $("rq-count").textContent = "(" + n + " of " + reqs.length + ")";
   }
   $("rq-st").addEventListener("change", drawReq); $("rq-ref").addEventListener("click", loadReq);
@@ -816,6 +852,23 @@
       reqs = reqs.filter(function (x) { return x.id !== q.id; }); drawReq(); badge();
     }, function () { $("rq-err").textContent = "Could not delete it."; });
   }
+  function bulk(list, run, fail) {
+    var jobs = [true, false].map(function (cal) {
+      var ids = list.filter(function (q) { return !!q.cal === cal; }).map(function (q) { return q.id; });
+      return ids.length ? run(cal, sb.from(cal ? "cal_bookings" : "booking_requests"), ids).then(function (r) { return !r.error && r.data && r.data.length === ids.length; }) : true;
+    });
+    Promise.all(jobs).then(end, function () { end([false]); });
+    function end(ok) { rqSel = null; loadReq(); if (ok.indexOf(false) > -1) window.alert(fail); }
+  }
+  function bulkSeen(list) {
+    bulk(list, function (cal, t, ids) { return t.update(cal ? { seen: true } : { status: "seen" }).in("id", ids).select("id"); }, "Some could not be marked. Check the list.");
+  }
+  function bulkDel(list) {
+    var c = list.filter(function (q) { return q.cal; }).length;
+    if (!window.confirm("Delete " + list.length + " for good?" + (c ? " " + c + " of them are calendar bookings and will be cancelled." : ""))) return;
+    bulk(list, function (cal, t, ids) { return t.delete().in("id", ids).select("id"); }, "Some could not be deleted. Check the list.");
+  }
+  $("rq-sel").addEventListener("click", function () { rqSel = rqSel ? null : {}; drawReq(); });
   function startFromReq(q) {
     var c = matchClient(q), pre = { date: q.pref_date, note: reqSummary(q), reqId: q.cal ? null : q.id };
     if (c) { openSe(null, c.id, pre); return; }
