@@ -228,7 +228,7 @@
       sessions = r.data || [];
       sb.from("booking_private").select("booking_id,price,paid,method,admin_note").then(function (p) {
         priv = {}; if (!p.error && p.data) p.data.forEach(function (x) { priv[x.booking_id] = x; });
-        $("se-err").textContent = ""; drawSessions(); drawClients(); drawIncome();
+        $("se-err").textContent = ""; drawSessions(); drawClients(); drawIncome(); drawReq(); badge();
       }, function () { $("se-err").textContent = "Could not load prices."; });
     }, function () { $("se-err").textContent = "Could not load sessions."; });
   }
@@ -719,15 +719,34 @@
   /* ================= booking requests ================= */
   var reqs = [], pendingReq = null, firstReq = true, cLoaded = false;
   function digits(x) { return String(x || "").replace(/\D/g, ""); }
-  function newCount() { return reqs.filter(function (x) { return x.status === "new"; }).length; }
+  function newCount() { markCal(); return reqs.filter(function (x) { return x.status === "new"; }).length; }
   function badge() { var n = newCount(); $("tb-rq").textContent = n ? "Requests (" + n + " new)" : "Requests"; document.title = (n ? "(" + n + ") " : "") + "Admin – Random Trainer"; tabLabels(); }
   function loadReq() {
     sb.from("booking_requests").select("*").order("created_at", { ascending: false }).then(function (r) {
       if (r.error) { $("rq-err").textContent = "Could not load requests. Was the SQL for requests run?"; console.warn(r.error.message); return; }
-      $("rq-err").textContent = ""; reqs = r.data || []; drawReq(); badge();
-      firstReq = false;
+      var rows = r.data || [];
+      function fin(cal) {
+        $("rq-err").textContent = cal.error ? "Could not load calendar bookings." : "";
+        reqs = rows.concat((cal.data || []).map(calReq)).sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+        drawReq(); badge(); firstReq = false;
+      }
+      sb.from("cal_bookings").select("*").gte("day", today()).then(fin, function () { fin({ error: true }); });
     }, function () { $("rq-err").textContent = "Could not load requests."; });
   }
+  function calReq(k) {
+    return { cal: true, id: k.id, name: k.name, contact: k.contact, created_at: k.created_at, pref_date: k.day, seen: k.seen,
+      time: k.hours[0] + ":00–" + (k.hours[k.hours.length - 1] + 1) + ":00" };
+  }
+  /* a calendar booking is done when that client has a session on that day */
+  function markCal() {
+    reqs.forEach(function (q) {
+      if (!q.cal) return;
+      var c = cLoaded ? matchClient(q) : null;
+      var done = c && sessions.some(function (s) { return s.client_ref === c.id && s.session_date === q.pref_date; });
+      q.status = done ? "done" : q.seen ? "seen" : "new";
+    });
+  }
+  document.addEventListener("ad-cal", loadReq);
   function matchClient(q) {
     var nm = (q.name || "").trim().toLowerCase(), ct = (q.contact || "").trim().toLowerCase(), cd = digits(ct).slice(-9);
     for (var i = 0; i < clients.length; i++) {
@@ -739,6 +758,7 @@
     return null;
   }
   function reqSummary(q) {
+    if (q.cal) return "Calendar booking " + q.time + "\nContact: " + q.contact;
     var l = ["Booking request (" + (q.via || "?") + ")"];
     if (q.likes) l.push("Likes: " + q.likes);
     if (q.kind) l.push("Training: " + q.kind);
@@ -751,7 +771,7 @@
     return l.join("\n");
   }
   function drawReq() {
-    var f = $("rq-st").value, box = $("rq-list"), n = 0; box.innerHTML = "";
+    var f = $("rq-st").value, box = $("rq-list"), n = 0; box.innerHTML = ""; markCal();
     reqs.forEach(function (q) {
       if (f === "open" && q.status === "done") return; if (f === "new" && q.status !== "new") return; if (f === "done" && q.status !== "done") return;
       n++;
@@ -764,39 +784,40 @@
       var when = "";
       if (q.pref_date) { var dt = new Date(q.pref_date + "T12:00:00"); when = isNaN(dt) ? q.pref_date : dt.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
       when += (q.part ? ", " + q.part : "") + (q.pref_time ? " ~" + q.pref_time : "");
-      b.appendChild(document.createTextNode(q.name + (when ? " · " + when : "")));
+      if (q.cal) when += ", " + q.time;
+      b.appendChild(document.createTextNode(q.name + (q.cal ? " · Calendar booking" : "") + (when ? " · " + when : "")));
       d.appendChild(b);
       function line(txt) { if (!txt) return; var s = document.createElement("span"); s.textContent = txt; d.appendChild(s); }
       line(q.likes ? "Likes: " + q.likes : "");
       line([q.kind, q.inform ? "tell me: " + q.inform : "", q.duration, (q.budget_min != null || q.budget_max != null) ? "budget €" + (q.budget_min != null ? q.budget_min : "?") + "–€" + (q.budget_max != null ? q.budget_max : "?") : ""].filter(Boolean).join(" · "));
       line(q.contact ? "Contact: " + q.contact : "");
       line(q.extra ? "Extra: " + q.extra : "");
-      line("Received " + new Date(q.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " via " + (q.via || "?") + (m ? " · existing client: " + m.name : "") + (q.status === "done" ? " · done" : ""));
+      line((q.cal ? "Booked " : "Received ") + new Date(q.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + (q.cal ? "" : " via " + (q.via || "?")) + (m ? " · existing client: " + m.name : "") + (q.status === "done" ? " · done" : ""));
       row.appendChild(d);
       var bt = document.createElement("div"); bt.className = "b";
       if (q.status !== "done") bt.appendChild(btn(m ? "Create session" : "Create client + session", "qn sm", function () { startFromReq(q); }));
       if (isNew) bt.appendChild(btn("Mark seen", "qn alt sm", function () { setReq(q, "seen"); }));
-      bt.appendChild(btn("Delete", "qn alt sm", function () { delReq(q); }));
+      bt.appendChild(btn(q.cal ? "Cancel booking" : "Delete", "qn alt sm", function () { delReq(q); }));
       row.appendChild(bt); box.appendChild(row);
     });
     $("rq-count").textContent = "(" + n + " of " + reqs.length + ")";
   }
   $("rq-st").addEventListener("change", drawReq); $("rq-ref").addEventListener("click", loadReq);
   function setReq(q, st) {
-    sb.from("booking_requests").update({ status: st }).eq("id", q.id).select("id").then(function (r) {
+    sb.from(q.cal ? "cal_bookings" : "booking_requests").update(q.cal ? { seen: true } : { status: st }).eq("id", q.id).select("id").then(function (r) {
       if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not change it."; return; }
-      q.status = st; drawReq(); badge();
+      q.status = st; q.seen = true; drawReq(); badge();
     }, function () { $("rq-err").textContent = "Could not change it."; });
   }
   function delReq(q) {
-    if (!window.confirm("Delete the request of " + q.name + " for good?")) return;
-    sb.from("booking_requests").delete().eq("id", q.id).select("id").then(function (r) {
+    if (!window.confirm(q.cal ? "Cancel the booking of " + q.name + "?" : "Delete the request of " + q.name + " for good?")) return;
+    sb.from(q.cal ? "cal_bookings" : "booking_requests").delete().eq("id", q.id).select("id").then(function (r) {
       if (r.error || !r.data || !r.data.length) { $("rq-err").textContent = "Could not delete it."; return; }
       reqs = reqs.filter(function (x) { return x.id !== q.id; }); drawReq(); badge();
     }, function () { $("rq-err").textContent = "Could not delete it."; });
   }
   function startFromReq(q) {
-    var c = matchClient(q), pre = { date: q.pref_date, note: reqSummary(q), reqId: q.id };
+    var c = matchClient(q), pre = { date: q.pref_date, note: reqSummary(q), reqId: q.cal ? null : q.id };
     if (c) { openSe(null, c.id, pre); return; }
     var ct = (q.contact || "").trim(), mail = ct.indexOf("@") > 0;
     sb.from("clients").insert({ name: q.name, phone: ct && !mail ? ct : "", email: mail ? ct : "", source: "Website", notes: "" }).select("id,name,phone,email,source,notes,user_id,seen").then(function (r) {
