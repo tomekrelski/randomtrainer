@@ -93,6 +93,7 @@
       t.append(el("b", (k.seen ? "" : "NEW · ") + span(k) + " · " + k.name), el("span", k.contact),
         el("span", "Booked " + new Date(k.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })));
       if (digits.length > 8 && k.contact.indexOf("@") < 0) acts.append(el("button", "WhatsApp", "qn alt sm", function () { window.open("https://wa.me/" + digits, "_blank", "noopener"); }));
+      if (!k.seen) acts.append(el("button", "Mark seen", "qn alt sm", function () { sb.from("cal_bookings").update({ seen: true }).eq("id", k.id).then(done); }));
       if (k.day >= now) acts.append(el("button", "Cancel booking", "qn alt sm", function () { cancel(k); }));
       r.append(t, acts); out.append(r);
     });
@@ -116,7 +117,6 @@
       r[1].data.forEach(function (k) { row("c-bl", k.from_date + " to " + k.to_date + ", " + k.from_hour + ":00–" + k.to_hour + ":00", [["Unblock", function () { sb.from("cal_blocks").delete().eq("id", k.id).then(done); }]]); });
       var fresh = data[0].filter(function (k) { return !k.seen; });
       btn.textContent = "Calendar" + (fresh.length ? " (" + fresh.length + " new)" : "");
-      if (fresh.length && !box.hidden) sb.from("cal_bookings").update({ seen: true }).in("id", fresh.map(function (k) { return k.id; })).then(function () { document.dispatchEvent(new Event("ad-cal")); });
     });
   }
   tabs.addEventListener("click", function (e) {
