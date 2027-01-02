@@ -13,6 +13,12 @@
   .bd h1 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: clamp(2.4rem, 10vw, 4rem); line-height: 1.1; cursor: default; }
   .bd .kinds { display: flex; flex-direction: column; gap: 10px; margin: 24px 0; }
   .bd textarea { width: 100%; box-sizing: border-box; font: inherit; border: 2px solid var(--ink); border-radius: 18px; padding: 12px; }
+  .bd .mine { margin: 32px 0; text-align: left; }
+  .bd .mine h2 { text-align: center; }
+  .bd .idea { border-top: 2px solid var(--ink); padding: 14px 0; overflow-wrap: anywhere; }
+  .bd .idea p { margin: 8px 0 0; white-space: pre-wrap; }
+  .bd .st { display: inline-block; border: 2px solid var(--ink); border-radius: 999px; padding: 2px 12px; font-weight: 600; font-size: .85rem; margin-right: 8px; }
+  .bd .st.on { background: var(--ink); color: var(--bg); }
   .bd [hidden] { display: none !important; }
 </style>
 </head>
@@ -42,6 +48,7 @@
   </div>
   <p id="b-out" hidden><button class="qn" type="button" id="b-in"></button></p>
   <p class="note" id="b-n" aria-live="polite"></p>
+  <section class="mine" id="b-mine" hidden></section>
 </main>
 
 <dialog id="lg" aria-labelledby="lg-h">
@@ -80,13 +87,41 @@
 (function () {
   var $ = function (i) { return document.getElementById(i); }, kind = "training", msg = "", ready = false;
   var L = {
-    en: { h: "Build it with the Panda", p: "Help make the site and the trainings better. Only I read what you send.", training: "Suggest a training", request: "Send a request", website: "Website idea or problem", ph: "Write here…", s: "Send", i: "Log in to send", ok: "Thanks, the Panda got it.", empty: "Please write your message.", err: "Could not send. Please try again later." },
-    es: { h: "Créalo con el Panda", p: "Ayuda a mejorar la web y los entrenamientos. Solo yo leo lo que envías.", training: "Propón un entrenamiento", request: "Envía una solicitud", website: "Idea o problema de la web", ph: "Escribe aquí…", s: "Enviar", i: "Inicia sesión para enviar", ok: "Gracias, el Panda lo ha recibido.", empty: "Escribe tu mensaje.", err: "No se pudo enviar. Inténtalo más tarde." },
-    pl: { h: "Twórz razem z Pandą", p: "Pomóż ulepszyć stronę i treningi. Tylko ja czytam to, co wysyłasz.", training: "Zaproponuj trening", request: "Wyślij prośbę", website: "Pomysł lub problem ze stroną", ph: "Napisz tutaj…", s: "Wyślij", i: "Zaloguj się, aby wysłać", ok: "Dzięki, Panda to dostał.", empty: "Napisz wiadomość.", err: "Nie udało się wysłać. Spróbuj później." }
+    en: { mine: "My ideas", new: "Sent", seen: "Sent", planned: "Planned", done: "Done", notnow: "Not now", h: "Build it with the Panda", p: "Help make the site and the trainings better. Only I read what you send.", training: "Suggest a training", request: "Send a request", website: "Website idea or problem", ph: "Write here…", s: "Send", i: "Log in to send", ok: "Thanks, the Panda got it.", empty: "Please write your message.", err: "Could not send. Please try again later." },
+    es: { mine: "Mis ideas", new: "Enviada", seen: "Enviada", planned: "Planeada", done: "Hecha", notnow: "Ahora no", h: "Créalo con el Panda", p: "Ayuda a mejorar la web y los entrenamientos. Solo yo leo lo que envías.", training: "Propón un entrenamiento", request: "Envía una solicitud", website: "Idea o problema de la web", ph: "Escribe aquí…", s: "Enviar", i: "Inicia sesión para enviar", ok: "Gracias, el Panda lo ha recibido.", empty: "Escribe tu mensaje.", err: "No se pudo enviar. Inténtalo más tarde." },
+    pl: { mine: "Moje pomysły", new: "Wysłane", seen: "Wysłane", planned: "Zaplanowane", done: "Zrobione", notnow: "Nie teraz", h: "Twórz razem z Pandą", p: "Pomóż ulepszyć stronę i treningi. Tylko ja czytam to, co wysyłasz.", training: "Zaproponuj trening", request: "Wyślij prośbę", website: "Pomysł lub problem ze stroną", ph: "Napisz tutaj…", s: "Wyślij", i: "Zaloguj się, aby wysłać", ok: "Dzięki, Panda to dostał.", empty: "Napisz wiadomość.", err: "Nie udało się wysłać. Spróbuj później." }
   };
   function lg() { var l = document.documentElement.lang; return L[l] ? l : "en"; }
   var ks = Array.prototype.slice.call(document.querySelectorAll("[data-k]"));
+  var mine = [], req = 0;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function drawMine() {
+    var t = L[lg()], box = $("b-mine"); box.textContent = ""; box.hidden = !window.RT_USER || !mine.length;
+    if (box.hidden) return;
+    box.appendChild(el("h2", "", t.mine));
+    mine.forEach(function (x) {
+      var d = el("div", "idea"), sent = x.status === "new" || x.status === "seen";
+      d.appendChild(el("span", "st" + (sent ? "" : " on"), t[x.status] || t.new));
+      d.appendChild(el("span", "note", new Date(x.created_at).toLocaleDateString(lg() === "en" ? "en-GB" : lg(), { day: "numeric", month: "short", year: "numeric" }) + ", " + (t[x.kind] || "")));
+      d.appendChild(el("p", "", x.message));
+      if (x.answer) { var a = el("p"); a.appendChild(el("b", "", "Panda: ")); a.appendChild(document.createTextNode(x.answer)); d.appendChild(a); }
+      box.appendChild(d);
+    });
+  }
+  function loadMine() {
+    var n = ++req;
+    if (!window.RT_USER || !window.RT_SB) { mine = []; drawMine(); return; }
+    window.RT_SB.auth.getSession().then(function (s) {
+      var u = s.data && s.data.session && s.data.session.user; if (!u) return;
+      return window.RT_SB.from("suggestions").select("kind,message,status,answer,created_at").eq("user_id", u.id).order("created_at", { ascending: false }).then(function (r) {
+        if (n !== req) return;
+        if (r.error) { console.warn(r.error.message); return; }
+        mine = r.data || []; drawMine();
+      });
+    });
+  }
   function paint() {
+    drawMine();
     var t = L[lg()];
     $("b-h").textContent = t.h; $("b-p").textContent = t.p; $("b-t").placeholder = t.ph; $("b-t").setAttribute("aria-label", t.ph); $("b-s").textContent = t.s; $("b-in").textContent = t.i;
     ks.forEach(function (b) { var k = b.getAttribute("data-k"); b.textContent = t[k]; b.className = "qn" + (k === kind ? "" : " alt"); b.setAttribute("aria-pressed", k === kind); });
@@ -100,10 +135,10 @@
     var text = $("b-t").value.trim(), b = this;
     if (!text) { msg = "empty"; paint(); return; }
     b.disabled = true;
-    function end(k) { b.disabled = false; msg = k; if (k === "ok") $("b-t").value = ""; paint(); }
+    function end(k) { b.disabled = false; msg = k; if (k === "ok") { $("b-t").value = ""; loadMine(); } paint(); }
     window.RT_SB.from("suggestions").insert({ kind: kind, message: text, lang: lg() }).then(function (r) { if (r.error) console.warn(r.error.message); end(r.error ? "err" : "ok"); }, function () { end("err"); });
   });
-  document.addEventListener("rt-auth", function () { ready = true; paint(); });
+  document.addEventListener("rt-auth", function () { ready = true; mine = []; paint(); loadMine(); });
   new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   paint();
 })();

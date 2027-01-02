@@ -184,3 +184,32 @@ grant execute on function public.review_scores() to anon, authenticated;
 
 -- check: shows {} or the scores, e.g. {"12": [4.5, 2]}
 select public.review_scores();
+
+
+-- =====================================================================
+-- STEP 23  (2 Jan 2027)  STATUS: NOT RUN
+-- Build with me: people see their own ideas, with status and answer.
+-- =====================================================================
+alter table public.suggestions drop constraint if exists suggestions_status_check;
+alter table public.suggestions add constraint suggestions_status_check
+  check (status in ('new','seen','planned','done','notnow'));
+
+drop policy if exists "read own" on public.suggestions;
+create policy "read own" on public.suggestions for select to authenticated
+  using (user_id = auth.uid());
+
+drop function if exists public.admin_suggestions();
+create function public.admin_suggestions()
+returns table(id uuid, created_at timestamptz, kind text, message text, lang text, status text, email text, display_name text, contact text, phone text, answer text)
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  return query select s.id, s.created_at, s.kind, s.message, s.lang, s.status, u.email::text, p.display_name::text, p.contact::text, p.phone::text, s.answer
+  from suggestions s left join auth.users u on u.id = s.user_id left join profiles p on p.id = s.user_id
+  order by s.created_at desc;
+end $$;
+revoke all on function public.admin_suggestions() from public;
+grant execute on function public.admin_suggestions() to authenticated;
+
+-- check: should show one row: read own
+select policyname from pg_policies where tablename = 'suggestions' and policyname = 'read own';
